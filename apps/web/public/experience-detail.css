@@ -1,0 +1,104 @@
+/* The experience page uses the same photos and cobalt accent as the collection. */
+#app.in-experience-detail {
+  --detail-ink: #161923;
+  --detail-muted: #545c6e;
+  --detail-line: #e1e4ec;
+  --detail-paper: #fff;
+  --detail-soft: #f3f5fc;
+  --detail-accent: #2247cf;
+}
+#app.in-experience-detail .shell { background: var(--detail-paper); }
+#app.in-experience-detail .content-wrap { padding: 18px 20px calc(102px + env(safe-area-inset-bottom, 0px)); }
+#app.in-experience-detail .page-top { margin-bottom: 10px; }
+#app.in-experience-detail .mobile-nav { display: none !important; }
+#app .detail-screen { max-width: 100%; color: var(--detail-ink); }
+
+#app .detail-screen .detail-hero {
+  height: auto;
+  aspect-ratio: 1.62;
+  margin-bottom: 20px;
+  border-radius: 12px !important;
+}
+#app .detail-heading { display: block; margin-bottom: 23px; }
+.detail-meta { color: var(--detail-accent); font-size: 12px; font-weight: 750; }
+.detail-meta span { margin-inline: 4px; color: var(--detail-muted); }
+#app .detail-heading h1 { margin: 5px 0 8px; font-size: clamp(30px, 7vw, 48px); line-height: 1.12; }
+#app .detail-heading p { margin: 0; max-width: 50ch; color: var(--detail-muted); font-size: 15px; line-height: 1.6; }
+#app .detail-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--detail-accent);
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#app .detail-rating:hover { background: none; color: var(--detail-ink); }
+.detail-layout, .detail-content { min-width: 0; }
+.detail-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 14px;
+  gap: 15px 12px;
+  background: var(--detail-soft);
+  border-radius: 12px;
+}
+.detail-overview dt, .detail-reserve-price span { color: var(--detail-muted); font-size: 12px; }
+.detail-overview dd { margin: 4px 0 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.detail-jumps { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 13px; border-bottom: 1px solid var(--detail-line); }
+#app .detail-jumps button { min-height: 44px; padding: 0; border: 0; color: var(--detail-accent); font-size: 13px; font-weight: 700; }
+#app .detail-jumps button:hover { background: none; text-decoration: underline; text-underline-offset: 4px; }
+
+.detail-section { padding-block: 24px; border-bottom: 1px solid var(--detail-line); }
+.detail-section:last-child { border: 0; }
+#app .detail-section h2 { margin: 0 0 14px; font-size: 21px; line-height: 1.25; scroll-margin-top: 20px; }
+.detail-itinerary { list-style: none; padding: 0; margin: 0; }
+.detail-itinerary li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 11px; position: relative; padding-bottom: 17px; }
+.detail-itinerary li:last-child { padding-bottom: 0; }
+.detail-itinerary li:not(:last-child)::before { content: ''; position: absolute; inset-block: 29px 0; inset-inline-start: 15px; width: 1px; background: var(--detail-line); }
+.detail-step { display: grid; place-items: center; align-self: start; height: 31px; border-radius: 9px; background: var(--detail-soft); color: var(--detail-accent); font-size: 11px; font-weight: 750; }
+#app .detail-itinerary h3 { margin: 4px 0; font-size: 15px; line-height: 1.35; }
+#app .detail-itinerary p, .detail-attendance dd, .detail-empty-review { margin: 0; color: var(--detail-muted); font-size: 14px; line-height: 1.6; }
+.detail-attendance { display: grid; gap: 14px; margin: 0; }
+.detail-mobile-schedule small { display: block; margin-top: 2px; font-size: 12px; }
+.detail-attendance dt { margin: 0 0 4px; font-weight: 750; font-size: 14px; }
+
+.detail-review { margin: 0; padding: 14px; border: 1px solid var(--detail-line); border-radius: 12px; }
+.detail-review figcaption { display: flex; align-items: center; gap: 9px; }
+.detail-review figcaption strong, .detail-review figcaption small { display: block; }
+.detail-review figcaption small { color: var(--detail-muted); font-size: 12px; }
+.detail-review figcaption .avatar { width: 36px; height: 36px; }
+.detail-review-score { margin-inline-start: auto; color: var(--detail-accent); font-size: 14px; font-weight: 750; white-space: nowrap; }
+.detail-review blockquote { margin: 10px 0 0; font-size: 14px; line-height: 1.6; }
+
+.detail-reserve { position: fixed; z-index: 40; bottom: 0; left: 50%; width: min(100%, 440px); transform: translateX(-50%); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--detail-paper); border-top: 1px solid var(--detail-line); }
+.detail-reserve-price { display: grid; min-width: max-content; gap: 2px; }
+.detail-reserve-price strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.detail-reserve-schedule { display: none; }
+#app .detail-reserve .detail-reserve-button { min-height: 46px; padding: 8px clamp(12px, 4vw, 24px); margin: 0; background: var(--detail-accent); color: white; border: 1px solid var(--detail-accent); font-size: 14px; }
+#app .detail-reserve .detail-reserve-button:hover { background: #1738b4; color: white; }
+
+@media (min-width: 760px) {
+  #app.in-experience-detail { width: min(100%, 1120px); }
+  #app.in-experience-detail .content-wrap { padding: 24px clamp(30px, 6vw, 70px) 56px; }
+  #app .detail-screen .detail-hero { aspect-ratio: 3.05; margin-bottom: 26px; }
+  #app .detail-heading { margin-bottom: 30px; }
+  .detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, .5fr); align-items: start; gap: clamp(22px, 4vw, 46px); }
+  .detail-overview { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 18px; }
+  .detail-reserve { position: sticky; top: 24px; width: auto; transform: none; display: grid; gap: 15px; padding: 20px; border: 1px solid var(--detail-line); border-radius: 14px; }
+  .detail-reserve-price { display: flex; align-items: baseline; gap: 8px; }
+  .detail-reserve-price strong { font-size: 26px; }
+  .detail-mobile-schedule { display: none; }
+  .detail-reserve-schedule { display: block; border-top: 1px solid var(--detail-line); padding-top: 12px; }
+  #app .detail-reserve-schedule h2 { font-size: 14px; margin: 0 0 9px; }
+  .detail-reserve-schedule ul { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; padding: 0; margin: 0; }
+  .detail-reserve-schedule li { border-radius: 5px; background: var(--detail-soft); padding: 5px 7px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .detail-reserve-schedule p { margin: 9px 0 0; color: var(--detail-muted); font-size: 12px; line-height: 1.55; }
+}

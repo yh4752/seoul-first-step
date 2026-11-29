@@ -698,59 +698,104 @@ function onboardingSheet() {
   </div>`;
 }
 
+const experienceStepTitles = {
+  bakery: [['동네 빵집으로 이동', '주문 방식 알아보기', '대표 빵 맛보기'], ['街のベーカリーへ', '注文方法を知る', '定番のパンを味わう']],
+  noodle: [['골목 칼국수집으로', '김치와 양념장 곁들이기', '칼국수 한 그릇'], ['路地のカルグクス店へ', 'キムチと薬味を楽しむ', 'カルグクスを味わう']],
+  meal: [['동네 백반집에서 만나기', '오늘의 반찬과 주문법', '함께 나누는 한 끼'], ['街の定食屋へ', '今日のおかずと注文方法', '一緒に食卓を囲む']],
+  pc: [['옆자리에 앉기', '자리에서 라면 주문하기', '한 팀으로 게임하기'], ['隣同士に座る', '席からラーメンを注文する', '同じチームでゲームをする']],
+  market: [['시장 입구에서 만나기', '인기 간식 주문하기', '상인에게 한마디 건네기'], ['市場の入口で合流', '人気のおやつを注文', 'お店の人に一言']],
+  key: [['동대문 공방으로 이동', '색과 파츠 고르기', '키링 완성하기'], ['東大門の工房へ', '色とパーツを選ぶ', 'キーリングを仕上げる']],
+  beads: [['재료와 매듭 알아보기', '나만의 색 조합 만들기', '완성한 팔찌 나누어 보기'], ['材料と結び方を知る', '色の組み合わせを選ぶ', '完成品を見せ合う']],
+  pottery: [['기본 성형 안내받기', '컵을 빚고 무늬 새기기', '굽기와 수령 방법 확인'], ['成形の基本を教わる', 'カップを形づくり模様を入れる', '焼成と受け取り方法を確認']],
+};
+
 function detail() {
   const x = item();
-  return `<section class="screen detail-screen">
+  const langIndex = state.lang === 'ja' ? 1 : 0;
+  const guideSteps = state.lang === 'ja' ? x.jpguide : x.guide;
+  const stepTitles = experienceStepTitles[x.id][langIndex];
+  // The existing community examples are illustrative. They are never used in live detail.
+  const sample = boardPreview ? outingPosts(false).find(post => post.experienceId === x.id) : null;
+  const ratingText = sample ? t('5.0 · 예시 평점', '5.0 · 評価サンプル') : t('아직 평점 없음', '評価はまだありません');
+  const info = [
+    [t('소요 시간', '所要時間'), durationOf(x)],
+    [t('그룹 규모', '定員'), t(`최대 ${x.capacity}명`, `最大${x.capacity}名`)],
+    [t('진행 언어', '対応言語'), languageOf(x.language)],
+    [t('포함 항목', '含まれるもの'), includedOf(x)],
+  ];
+  return `<section class="screen detail-screen" aria-labelledby="experience-title">
     <div class="detail-toolbar">${backButton()}${saveButton(x.id)}</div>
-    ${experiencePhoto(x.id, 'detail-hero', title(x), {
-      eager: true,
-      badges: `<div class="media-badges">
-        <span class="seat-badge">${seatBadgeText(x.seatsLeft, x.capacity)}</span>
-        <span class="lang-badge">${esc(languageOf(x.language))}</span>
-      </div>`,
-    })}
-    <div class="type-label">${areaOf(x)} · ${durationOf(x)}</div>
+    ${experiencePhoto(x.id, 'detail-hero', title(x), { eager: true })}
     <div class="detail-heading">
-      <h1>${title(x)}</h1>
+      <div class="detail-meta">${esc(areaOf(x))} <span aria-hidden="true">/</span> Seoul</div>
+      <h1 id="experience-title">${esc(title(x))}</h1>
+      <p>${esc(desc(x))}</p>
+      <button type="button" class="detail-rating" data-detail-anchor="experience-reviews">
+        <span aria-hidden="true">★</span> ${ratingText}
+      </button>
     </div>
-    <p class="muted" style="margin-top:10px">${desc(x)}</p>
-    <div class="tags">
-      <span class="pill">${seatBadgeText(x.seatsLeft, x.capacity)}</span>
-      <span class="pill">${esc(languageOf(x.language))}</span>
-      ${tagsOf(x).map(a => `<span class="pill">${esc(a)}</span>`).join('')}
-    </div>
-    <div class="facts detail-facts">
-      <div><span>${t('1인 참가비', '1名参加費')}</span><strong>${formatWon(x.price)}</strong></div>
-      <div><span>${t('소요 시간', '所要時間')}</span><strong>${durationOf(x)}</strong></div>
-      <div><span>${t('포함 항목', '含まれるもの')}</span><strong>${includedOf(x)}</strong></div>
-      <div><span>${t('진행 언어', '対応言語')}</span><strong>${esc(languageOf(x.language))}</strong></div>
-    </div>
-    <div class="panel schedule-panel">
-      <div class="section-title" style="margin-bottom:10px">
-        <h3>${t('하루 운영 회차', '1日の開催スケジュール')}</h3>
-        <span class="small muted">${t(`유료 정원 최대 ${x.capacity}명`, `定員最大${x.capacity}名`)}</span>
+    <div class="detail-layout">
+      <div class="detail-content">
+        <dl class="detail-overview">
+          ${info.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}
+        </dl>
+        <nav class="detail-jumps" aria-label="${t('체험 상세 목차', '体験詳細の目次')}">
+          <button type="button" data-detail-anchor="experience-timeline">${t('진행 순서', '当日の流れ')}</button>
+          <button type="button" data-detail-anchor="experience-info">${t('참여 안내', '参加案内')}</button>
+          <button type="button" data-detail-anchor="experience-reviews">${t('평점과 후기', '評価とレビュー')}</button>
+        </nav>
+
+        <section class="detail-section" aria-labelledby="experience-timeline">
+          <h2 id="experience-timeline" tabindex="-1">${t('이렇게 진행돼요', '当日の流れ')}</h2>
+          <ol class="detail-itinerary">
+            ${guideSteps.slice(0, stepTitles.length).map((step, index) => `
+              <li>
+                <span class="detail-step" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+                <div><h3>${esc(stepTitles[index])}</h3><p>${esc(step)}</p></div>
+              </li>`).join('')}
+          </ol>
+        </section>
+
+        <section class="detail-section" aria-labelledby="experience-info">
+          <h2 id="experience-info" tabindex="-1">${t('참여 전에 확인해 주세요', '参加前にご確認ください')}</h2>
+          <dl class="detail-attendance">
+            <div class="detail-mobile-schedule">
+              <dt>${t('운영 시간대', '開催時間帯')}</dt>
+              <dd>${esc(x.times.join(' · '))}<small>${t('날짜별 잔여석은 예약 화면에서 확인할 수 있어요.', '日付ごとの空席は予約画面で確認できます。')}</small></dd>
+            </div>
+            <div>
+              <dt>${t('함께할 호스트', '担当ホスト')}</dt>
+              <dd>${t(
+                `한국인 호스트 1명과 참가자 최대 ${x.capacity}명이 함께해요. 집합 장소와 참여 방법은 예약 확정 후 안내해 드려요.`,
+                `韓国人ホスト1名と参加者最大${x.capacity}名の少人数制です。集合場所と参加方法は予約確定後にご案内します。`
+              )}</dd>
+            </div>
+            <div>
+              <dt>${t('추가 비용', '追加料金')}</dt>
+              <dd>${esc(guideSteps[stepTitles.length] || demoExtraTerms(x, state.lang))}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="detail-section" aria-labelledby="experience-reviews">
+          <h2 id="experience-reviews" tabindex="-1">${t('평점과 후기', '評価とレビュー')}</h2>
+          ${sample ? `<figure class="detail-review">
+            <figcaption>${avatar(sample.name, sample.avatar)}<div><strong>${esc(sample.name)}</strong><small>${esc(sample.tag)}</small></div><span class="detail-review-score" aria-label="${esc(ratingText)}"><span aria-hidden="true">★ 5.0</span></span></figcaption>
+            <blockquote>${esc(sample.body)}</blockquote>
+          </figure>` : `<p class="detail-empty-review">${t('아직 공개된 평점이나 후기가 없어요.', '公開されている評価やレビューはまだありません。')}</p>`}
+        </section>
       </div>
-      <div class="slot-preview-list">
-        ${x.times
-          .map(tm => {
-            const left = x.slotSeats[tm] ?? x.seatsLeft;
-            return `<span class="slot-preview-chip"><strong>${tm}</strong>${boardPreview ? '' : `<span>${seatBadgeText(left, x.capacity)}</span>`}</span>`;
-          })
-          .join('')}
-      </div>
+
+      <aside class="detail-reserve" aria-label="${t('체험 예약', '体験予約')}">
+        <div class="detail-reserve-price"><strong>${formatWon(x.price)}</strong><span>${t('1인 기준', '1名あたり')}</span></div>
+        <div class="detail-reserve-schedule">
+          <h2>${t('운영 회차', '開催時間')}</h2>
+          <ul aria-label="${t('운영 시간대', '開催時間帯')}">${x.times.map(time => `<li>${esc(time)}</li>`).join('')}</ul>
+          <p>${t('날짜별 잔여석은 예약 화면에서 확인할 수 있어요.', '日付ごとの空席は予約画面で確認できます。')}</p>
+        </div>
+        <button type="button" class="primary detail-reserve-button" data-action="join">${t('이 체험 예약하기', 'この体験を予約する')}</button>
+      </aside>
     </div>
-    <div class="panel purple">
-      <h3>${t('한국인 진행자와 함께하는 소규모 체험', '韓国人ホストと楽しむ少人数体験')}</h3>
-      <p>${t(
-    '호스트 1명과 유료 참가자 최대 4명이 함께합니다. 회차가 확정되면 집합 장소와 이용 방법을 일본어·한국어로 안내해 드려요.',
-      'ホスト1名と参加者最大4名の少人数制です。予約確定後、集合場所や参加方法を日本語・韓国語でご案内します。'
-      )}</p>
-    </div>
-    <h3>${t('이렇게 진행돼요', '体験の流れ')}</h3>
-    <ol class="bullets">${(state.lang === 'ja' ? x.jpguide : x.guide).slice(0, 3).map(s => `<li>${s}</li>`).join('')}</ol>
-    <button class="inline-link" data-go="guide">${t('문화·이용 가이드 자세히 보기', '文化・利用ガイドを詳しく見る')}</button>
-    <div class="notice">${esc(demoExtraTerms(x, state.lang))}</div>
-    <div class="actions"><button class="primary" data-action="join">${t(`${formatWon(x.price)} · 이 체험 예약하기`, `${formatWon(x.price)} · この体験を予約する`)}</button></div>
   </section>`;
 }
 
@@ -1393,7 +1438,7 @@ function setupExperienceCarousel() {
   }, { passive: true });
 }
 
-function outingPosts() {
+function outingPosts(includePersonal = true) {
   const posts = [
     {
       name: 'Sora',
@@ -1463,7 +1508,7 @@ function outingPosts() {
     body: p.body[langIdx],
     tag: p.tag[langIdx],
   }));
-  return state.record
+  return includePersonal && state.record
     ? [
         {
           name: state.nickname || 'Mio',
@@ -2029,6 +2074,16 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button,a');
   if (!b) return;
 
+  if (b.dataset.detailAnchor) {
+    const heading = document.getElementById(b.dataset.detailAnchor);
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({
+      block: 'start',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+    return;
+  }
   if (b.dataset.bookingAction) {
     bookingAction(b, e.detail > 0);
     return;
