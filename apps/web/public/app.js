@@ -130,8 +130,20 @@ let route = location.hash.slice(1) || 'discover',
   toastTimer;
 
 if (boardPreview) {
+  const previewLangParam = previewParams.get('lang');
+  let savedPreviewLang = null;
+  try {
+    savedPreviewLang = sessionStorage.getItem('sfs-preview-lang');
+  } catch {}
+  const previewLang =
+    previewLangParam === 'ja' || previewLangParam === 'ko'
+      ? previewLangParam
+      : savedPreviewLang === 'ja' || savedPreviewLang === 'ko'
+        ? savedPreviewLang
+        : 'ko';
   state = {
     ...fresh(),
+    lang: previewLang,
     authenticated: true,
     profile: true,
     onboarded: true,
@@ -164,7 +176,11 @@ if (boardPreview) {
     state.rating = 5;
     state.record = {
       activity: 'pc',
-      review: '추천 메뉴를 나누고 같이 게임하며 자연스럽게 이야기했어요.',
+      date: seoulDay(),
+      review: [
+        '추천 메뉴를 나누고 같이 게임하며 자연스럽게 이야기했어요.',
+        'おすすめメニューをシェアしながら一緒にゲームをして、自然と会話が弾みました。',
+      ],
     };
   }
   emptyMode = previewParams.get('empty') === '1';
@@ -172,7 +188,12 @@ if (boardPreview) {
 }
 
 const save = () => {
-  if (boardPreview) return;
+  if (boardPreview) {
+    try {
+      sessionStorage.setItem('sfs-preview-lang', state.lang);
+    } catch {}
+    return;
+  }
   try {
     const persisted = live
       ? {
@@ -476,6 +497,22 @@ const areaOf = x => (Array.isArray(x.area) ? x.area[state.lang === 'ja' ? 1 : 0]
 const includedOf = x => x.included[state.lang === 'ja' ? 1 : 0];
 const durationOf = x => x.duration[state.lang === 'ja' ? 1 : 0];
 const tagsOf = x => (state.lang === 'ja' ? x.jptags : x.tags);
+const languageMap = {
+  '한국어 + 日本語': '韓国語 + 日本語',
+  '한국어 + 일본어': '韓国語 + 日本語',
+  '한국어 중심': '韓国語中心',
+  '日本語 중심': '日本語中心',
+};
+const languageOf = lang => (state.lang === 'ja' ? languageMap[lang] || lang : lang);
+const placeMap = {
+  '홍대입구역 3번 출구 앞': '弘大入口駅3番出口前',
+  '망원역 2번 출구 앞': '望遠駅2番出口前',
+  '동대문역 9번 출구 앞': '東大門駅9番出口前',
+  '잠실종합운동장역 5번 출구 앞': '蚕室総合運動場駅5番出口前',
+};
+const placeOf = place => (state.lang === 'ja' ? placeMap[place] || place : place);
+const recordReviewOf = rec =>
+  Array.isArray(rec?.review) ? rec.review[state.lang === 'ja' ? 1 : 0] : rec?.review;
 const seatBadgeText = (seats, cap = demoSessionCapacity) =>
   boardPreview ? t(`최대 ${cap}명`, `最大${cap}名`) : t(`잔여 ${seats}/${cap}자리`, `残り${seats}席`);
 const hobbyAxisById = id => hobbyAxes.find(h => h.id === id) || null;
@@ -605,7 +642,7 @@ function progress(n) {
 
 function plan() {
   const x = item();
-  return `<div class="plan-row"><span>${t('체험', '体験')}</span><strong>${title(x)}</strong></div><div class="plan-row"><span>${t('예약 일정', '予約日時')}</span><strong>${esc(state.date)} · ${esc(state.time)}</strong></div><div class="plan-row"><span>${t('집합 장소', '集合場所')}</span><strong>${esc(state.place)}</strong></div><div class="plan-row"><span>${t('1인 참가비', '1名参加費')}</span><strong>${formatWon(x.price)} (${includedOf(x)})</strong></div><div class="plan-row"><span>${t('정원 · 언어', '定員・言語')}</span><strong>${t('유료 최대 4명', '最大4名')} · ${esc(x.language)}</strong></div>`;
+  return `<div class="plan-row"><span>${t('체험', '体験')}</span><strong>${title(x)}</strong></div><div class="plan-row"><span>${t('예약 일정', '予約日時')}</span><strong>${esc(state.date)} · ${esc(state.time)}</strong></div><div class="plan-row"><span>${t('집합 장소', '集合場所')}</span><strong>${esc(placeOf(state.place))}</strong></div><div class="plan-row"><span>${t('1인 참가비', '1名参加費')}</span><strong>${formatWon(x.price)} (${includedOf(x)})</strong></div><div class="plan-row"><span>${t('정원 · 언어', '定員・言語')}</span><strong>${t('유료 최대 4명', '最大4名')} · ${esc(languageOf(x.language))}</strong></div>`;
 }
 
 function saveButton(id) {
@@ -654,7 +691,7 @@ function detail() {
       eager: true,
       badges: `<div class="media-badges">
         <span class="seat-badge">${seatBadgeText(x.seatsLeft, x.capacity)}</span>
-        <span class="lang-badge">${esc(x.language)}</span>
+        <span class="lang-badge">${esc(languageOf(x.language))}</span>
       </div>`,
     })}
     <div class="type-label">${areaOf(x)} · ${durationOf(x)}</div>
@@ -664,14 +701,14 @@ function detail() {
     <p class="muted" style="margin-top:10px">${desc(x)}</p>
     <div class="tags">
       <span class="pill">${seatBadgeText(x.seatsLeft, x.capacity)}</span>
-      <span class="pill">${esc(x.language)}</span>
+      <span class="pill">${esc(languageOf(x.language))}</span>
       ${tagsOf(x).map(a => `<span class="pill">${esc(a)}</span>`).join('')}
     </div>
     <div class="facts detail-facts">
       <div><span>${t('1인 참가비', '1名参加費')}</span><strong>${formatWon(x.price)}</strong></div>
       <div><span>${t('소요 시간', '所要時間')}</span><strong>${durationOf(x)}</strong></div>
       <div><span>${t('포함 항목', '含まれるもの')}</span><strong>${includedOf(x)}</strong></div>
-      <div><span>${t('진행 언어', '対応言語')}</span><strong>${esc(x.language)}</strong></div>
+      <div><span>${t('진행 언어', '対応言語')}</span><strong>${esc(languageOf(x.language))}</strong></div>
     </div>
     <div class="panel schedule-panel">
       <div class="section-title" style="margin-bottom:10px">
@@ -834,7 +871,7 @@ function guide() {
 }
 
 function memory() {
-  return `<section class="screen narrow">${intro('MEMORY · SEOUL, WITH YOU', t('함께한 서울의<br>한 페이지.', '一緒に過ごしたソウルの、<br>一ページ。'), t('작은 일상이 특별한 추억이 되었어요.', '小さな日常が、特別な思い出になりました。'))}<div class="panel"><div class="card-art wire-media" style="height:220px"><span>MEMORY IMAGE</span></div><div class="eyebrow" style="margin-top:20px">${esc(state.date)} · ${areaOf(item())}</div><h2 style="margin-top:12px">${title(item())}</h2><p class="muted" style="margin-top:6px">with ${partner()} · ${'★'.repeat(state.rating || 5)}</p><p class="review-body" style="margin-top:20px">${esc(state.record?.review || t('함께한 첫걸음을 기록했어요.', '一緒に踏み出した最初の一歩を記録しました。'))}</p><span class="pill" style="margin-top:20px">${t('나만 보기', '自分のみ')}</span></div><button class="primary wide" data-go="discover">${t('다음 첫걸음 발견하기', '次の一歩を見つける')}</button></section>`;
+  return `<section class="screen narrow">${intro('MEMORY · SEOUL, WITH YOU', t('함께한 서울의<br>한 페이지.', '一緒に過ごしたソウルの、<br>一ページ。'), t('작은 일상이 특별한 추억이 되었어요.', '小さな日常が、特別な思い出になりました。'))}<div class="panel"><div class="card-art wire-media" style="height:220px"><span>MEMORY IMAGE</span></div><div class="eyebrow" style="margin-top:20px">${esc(state.date)} · ${areaOf(item())}</div><h2 style="margin-top:12px">${title(item())}</h2><p class="muted" style="margin-top:6px">with ${partner()} · ${'★'.repeat(state.rating || 5)}</p><p class="review-body" style="margin-top:20px">${esc(recordReviewOf(state.record) || t('함께한 첫걸음을 기록했어요.', '一緒に踏み出した最初の一歩を記録しました。'))}</p><span class="pill" style="margin-top:20px">${t('나만 보기', '自分のみ')}</span></div><button class="primary wide" data-go="discover">${t('다음 첫걸음 발견하기', '次の一歩を見つける')}</button></section>`;
 }
 
 function saved() {
@@ -1240,7 +1277,7 @@ function homeCard(x, index) {
       <div class="home-card-copy">
         <div class="card-top-meta">
           <span class="small">${t(x.category === 'food' ? '먹기' : x.category === 'make' ? '만들기' : '놀기', x.category === 'food' ? '食べる' : x.category === 'make' ? '作る' : '遊ぶ')} · ${areaOf(x)}</span>
-          <span class="card-lang-pill">${esc(x.language)}</span>
+          <span class="card-lang-pill">${esc(languageOf(x.language))}</span>
         </div>
         <h2>${title(x)}</h2>
         <p>${desc(x)}</p>
@@ -1411,10 +1448,11 @@ function outingPosts() {
     ? [
         {
           name: state.nickname || 'Mio',
+          avatar: boardPreview ? 'mio' : '',
           experienceId: state.record.activity,
           activity: title(data.find(x => x.id === state.record.activity) || item()),
-          date: state.record.date,
-          body: state.record.review || t('함께 나눈 순간을 기록했어요.', '一緒に過ごした瞬間を記録しました。'),
+          date: state.record.date || seoulDay(),
+          body: recordReviewOf(state.record) || t('함께 나눈 순간을 기록했어요.', '一緒に過ごした瞬間を記録しました。'),
           tag: t('나의 기록', '自分の記録'),
         },
         ...localized,
@@ -1595,7 +1633,7 @@ function experienceApply() {
         <h2>${title(experience)}</h2>
         <strong>${formatWon(experience.price)}<small>${t(' / 1인', ' / 1名')}</small></strong>
       </div>
-      <p class="small muted">${areaOf(experience)} · ${durationOf(experience)} · ${esc(experience.language)} · ${t('서울 시간 기준', 'ソウル時間基準')}</p>
+      <p class="small muted">${areaOf(experience)} · ${durationOf(experience)} · ${esc(languageOf(experience.language))} · ${t('서울 시간 기준', 'ソウル時間基準')}</p>
       <div class="apply-included-pill">${t('참가비 포함', '参加費に含まれるもの')}: <strong>${includedOf(experience)}</strong></div>
     </div>
     ${bookingCalendar(bookingDraft, state.lang, accountStep, bookingSending, experience)}
@@ -1845,7 +1883,7 @@ function applicationTicket(row) {
     </div>
     <h2>${experience ? title(experience) : t('체험', '体験')}</h2>
     <p>${esc(formatBookingDay(row.date, state.lang))} · ${esc(row.time.slice(0, 5))} · ${esc(row.people)}${t('명', '名')}</p>
-    ${experience ? `<p style="margin-top:4px">${t('포함', '含む')}: ${includedOf(experience)} · ${esc(experience.language)}</p>` : ''}
+    ${experience ? `<p style="margin-top:4px">${t('포함', '含む')}: ${includedOf(experience)} · ${esc(languageOf(experience.language))}</p>` : ''}
     ${row.status === 'confirmed' && place ? `<p style="margin-top:4px">${t('만남 장소', '集合場所')}: ${esc(place)}</p>` : ''}
     ${boardPreview && row.status === 'confirmed' ? `<p>${t('모의 결제 완료', '模擬決済完了')}</p>` : ''}
     ${row.slotId ? '' : `<p style="margin-top:4px">${t('희망 일정 신청', '希望日程での申請')}</p>`}
