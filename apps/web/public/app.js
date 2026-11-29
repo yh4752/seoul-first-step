@@ -759,7 +759,7 @@ function detail() {
         <section class="detail-section" aria-labelledby="experience-info">
           <h2 id="experience-info" tabindex="-1">${t('참여 전에 확인해 주세요', '参加前にご確認ください')}</h2>
           <dl class="detail-attendance">
-            <div class="detail-mobile-schedule">
+            <div class="detail-schedule">
               <dt>${t('운영 시간대', '開催時間帯')}</dt>
               <dd>${esc(x.times.join(' · '))}<small>${t('날짜별 잔여석은 예약 화면에서 확인할 수 있어요.', '日付ごとの空席は予約画面で確認できます。')}</small></dd>
             </div>
@@ -788,11 +788,6 @@ function detail() {
 
       <aside class="detail-reserve" aria-label="${t('체험 예약', '体験予約')}">
         <div class="detail-reserve-price"><strong>${formatWon(x.price)}</strong><span>${t('1인 기준', '1名あたり')}</span></div>
-        <div class="detail-reserve-schedule">
-          <h2>${t('운영 회차', '開催時間')}</h2>
-          <ul aria-label="${t('운영 시간대', '開催時間帯')}">${x.times.map(time => `<li>${esc(time)}</li>`).join('')}</ul>
-          <p>${t('날짜별 잔여석은 예약 화면에서 확인할 수 있어요.', '日付ごとの空席は予約画面で確認できます。')}</p>
-        </div>
         <button type="button" class="primary detail-reserve-button" data-action="join">${t('이 체험 예약하기', 'この体験を予約する')}</button>
       </aside>
     </div>
