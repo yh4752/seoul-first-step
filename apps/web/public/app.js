@@ -866,6 +866,7 @@ function chatInfo() {
   const langIdx = state.lang === 'ja' ? 1 : 0;
   if (selectedChat !== 'current') {
     const room = sampleRooms.find(x => x.id === selectedChat);
+    if (!room) return chats();
     return `<section class="screen">${backButton()}<h1>${esc(room.title[langIdx])}</h1><div class="panel"><p>${t(`${room.name[0]}와의 예약 안내 대화 예시입니다.`, `${room.name[1]}との予約案内チャットサンプルです。`)}</p></div><button class="secondary" data-go="chat">${t('대화로 돌아가기', 'チャットに戻る')}</button></section>`;
   }
   if (!canChat()) return chats();
@@ -1728,8 +1729,8 @@ async function submitBooking() {
     if (error.code === '23505') message = t('이미 같은 일정에 신청했어요.', '同じ日程に申し込み済みです。');
     if (error.message === 'INVALID_PEOPLE' && draft.people >= 3) {
       message = t(
-        '운영 DB 정원 확장(최대 4명) 마이그레이션 적용 전입니다. 1~2명으로 신청하거나 데모(?preview=1)에서 확인해 주세요.',
-        '本番DBの定員拡張（最大4名）適用前です。1〜2名でお申し込みいただくかデモ（?preview=1）でお試しください。'
+        '현재 이 회차는 한 번에 최대 2명까지 신청할 수 있어요. 3~4명은 나누어 신청해 주세요.',
+        '現在この回は1回あたり最大2名までお申し込みいただけます。3〜4名様は分けてお申し込みください。'
       );
     }
     if (error.message === 'SLOT_UNAVAILABLE') {
@@ -1769,12 +1770,9 @@ function applicationDone() {
   </section>`;
 }
 
-if (error.message === 'INVALID_PEOPLE' && draft.people >= 3) {
-      message = t(
-        '현재 이 회차는 한 번에 최대 2명까지 신청할 수 있어요. 3~4명은 나누어 신청해 주세요.',
-        '現在この回は1回あたり最大2名までお申し込みいただけます。3〜4名様は分けてお申し込みください。'
-      );
-    }
+function bookingRow(id) {
+  return (live ? applicationRows : state.applications)?.find(row => row.id === id);
+}
 
 function recordDemoBooking(selection, status) {
   const rows = state.applications ??= [];
