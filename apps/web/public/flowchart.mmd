@@ -1,0 +1,29 @@
+flowchart TD
+entry(["첫 방문 · 가입 없이 탐색"]) --> discover["Discover · 경험 피드"]
+discover --> detail["경험 상세 · 문화와 실제 활동비"]
+detail --> guide["이용 가이드 · 저장"]
+guide --> discover
+detail -->|"함께하기"| profile["가입 · 성인 및 참여자 확인"]
+profile --> settings["일정 · 지역 · 언어 · 인원 · 예산"]
+settings --> available{"맞는 모집이 있는가"}
+available -->|"있음"| request["모집 상세 · 참여 신청"]
+available -->|"없음"| create["직접 모집 · 요청 대기"]
+create --> approval{"양측 참여 승인"}
+request --> approval
+approval -->|"거절 · 만료"| retry["조건 변경 · 재탐색"]
+retry --> settings
+approval -->|"승인"| chat["앱 내 대화 · 약속 조건 조율"]
+chat --> confirm{"동일 조건 최종 확인"}
+confirm -->|"조건 변경 · 재확인"| chat
+confirm -->|"양측 확인"| fixed["확정 약속 · 공개 만남 장소"]
+fixed --> experience["공동 체험 · 문화 및 표현 가이드"]
+experience --> complete["완료 확인 · 개인 후기"]
+complete --> memory(["나의 기록 · 다음 경험"])
+chat -.-> safety["취소 · 신고 · 차단"]
+fixed -.-> safety
+experience -.-> safety
+safety --> retry
+style approval fill:#FFECBD,stroke:#FFC943
+style confirm fill:#FFECBD,stroke:#FFC943
+style fixed fill:#CDF4D3,stroke:#66D575
+style safety fill:#FFCDC2,stroke:#FF7556

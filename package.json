@@ -1,0 +1,12 @@
+{
+  "name": "seoul-first-step",
+  "private": true,
+  "workspaces": ["apps/web", "apps/api"],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@seoul-first-step/web",
+    "dev:api": "npm run start --workspace=@seoul-first-step/api"
+  }
+}
