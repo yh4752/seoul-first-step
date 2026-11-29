@@ -1,0 +1,9 @@
+project_id = "seoul-first-step"
+
+[auth.email.template.confirmation]
+subject = "Seoul First Step 인증 코드 / 認証コード"
+content_path = "./supabase/templates/email-code.html"
+
+[auth.email.template.magic_link]
+subject = "Seoul First Step 인증 코드 / 認証コード"
+content_path = "./supabase/templates/email-code.html"

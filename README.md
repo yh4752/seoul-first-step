@@ -16,8 +16,8 @@ PC방에서 게임하면서 라면을 먹거나, 동네 백반집에서 반찬�
 | --- | --- |
 | 웹 프로토타입 | 체험 목록·상세·이용 가이드, 저장, 체험 신청·신청 내역, 커뮤니티·채팅·마이 화면 |
 | 신청 흐름 | 체험 상세 → 희망 날짜·시간·인원 입력 → 접수 화면 → 마이에서 신청 내역 확인 |
-| 데모 데이터 | 로그인과 신청은 브라우저에서 시뮬레이션합니다. 입력 상태는 localStorage에 저장되고, 채팅·커뮤니티에는 예시 콘텐츠가 포함돼 있습니다. |
-| 백엔드 | Node.js 기본 서버와 상태 확인용 `GET /health`를 실행할 수 있습니다. 인증, 신청 저장, 매칭, 채팅의 서버 연동은 개발 예정입니다. |
+| 데모 데이터 | 채팅·커뮤니티에는 예시 콘텐츠가 포함돼 있습니다. 저장 목록은 브라우저에 저장합니다. |
+| 백엔드 | Supabase가 이메일 로그인, 프로필, 체험 신청과 신청 내역을 처리합니다. |
 
 신청 화면의 날짜와 시간은 **희망 일정**입니다. 양쪽이 일정에 동의했거나 자리가 예약됐다는 의미는 아닙니다.
 
@@ -29,9 +29,9 @@ PC방에서 게임하면서 라면을 먹거나, 동네 백반집에서 반찬�
 npm run dev:web
 ```
 
-[웹 프로토타입](http://127.0.0.1:8080)에서 체험 카드와 신청 흐름을 볼 수 있습니다. 데모 인증에는 예시 이메일 `mio@example.com`과 코드 `123456`을 사용할 수 있습니다. Node.js 없이 웹만 실행하려면 `python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/web/public`을 사용합니다.
+[웹 앱](http://127.0.0.1:8080)에서 인증 메일을 요청하고, 같은 브라우저에서 메일의 로그인 링크를 엽니다. Supabase 기본 메일은 프로젝트 팀 주소로만 전송됩니다. 외부 사용자에게 발송하려면 [SMTP 설정](https://supabase.com/docs/guides/auth/auth-smtp)이 필요합니다. 화면 시연은 [데모 모드](http://127.0.0.1:8080/?preview=1#login)에서 코드 `123456`으로 진행할 수 있습니다.
 
-API는 별도 터미널에서 실행합니다.
+Node.js 상태 확인 서버는 아래 명령으로 실행할 수 있습니다. 웹 앱은 Supabase에 직접 연결합니다.
 
 ```bash
 npm run dev:api
@@ -50,13 +50,11 @@ curl http://127.0.0.1:3001/health
 | --- | --- |
 | [`apps/web/public/`](apps/web/public/) | 배포 ZIP의 HTML·CSS·JavaScript와 디자인 자산 |
 | [`apps/api/`](apps/api/) | 별도로 실행하는 백엔드 시작점 |
+| [`supabase/`](supabase/) | 체험 신청 DB 마이그레이션과 이메일 템플릿 |
 | [`docs/frontend-handoff.md`](docs/frontend-handoff.md) | 프런트엔드 인계 원문. 상단의 2026-11-29 변경 사항을 기준으로 읽습니다. |
 
-## 다음으로 연결할 API
+## Supabase 설정과 운영
 
-| 계약 후보 | 역할 |
-| --- | --- |
-| `POST /experience-applications` | 로그인한 사용자의 체험 신청 접수. 체험 ID, 희망 날짜·시간, 인원을 확인하고 중복 신청을 검증합니다. |
-| `GET /me/experience-applications` | 로그인한 사용자의 신청 내역과 접수·확정·취소 상태를 조회합니다. |
-
-실제 운영에서는 신청 내역을 본인에게만 제공하고, 일정과 장소를 양쪽이 확인한 뒤 약속을 확정하는 흐름이 필요합니다.
+- 웹 설정은 [`supabase-config.js`](apps/web/public/supabase-config.js)에 있습니다. 프로젝트 URL과 공개용 키를 사용합니다.
+- 새 DB는 Supabase CLI에서 `supabase link --project-ref <ref>`로 연결한 뒤 `supabase db push`로 마이그레이션을 적용합니다. 호스팅 프로젝트의 Auth Redirect URLs에는 웹 앱 주소를 등록합니다. SMTP를 연결한 뒤 코드 방식으로 전환하려면 Confirm signup과 Magic Link 이메일에 [인증 코드 템플릿](supabase/templates/email-code.html)을 적용합니다.
+- 새 신청은 `pending`으로 저장됩니다. 운영자가 양쪽과 일정을 확인한 뒤 Table Editor의 `experience_applications.status`를 `confirmed`로 바꿉니다. 취소는 `cancelled`로 표시합니다. 신청자는 본인 내역을 조회할 수 있습니다.
