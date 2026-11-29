@@ -1,0 +1,18 @@
+/* Seoul First Step: Pop, Collect & Expand. Only transform and clip-path animate. */
+#app-content,
+#app .splash-backdrop,
+#app .splash-stage { position: absolute; inset: 0; }
+#app .splash-backdrop{z-index:80;background:#000;pointer-events:none}
+#app .splash-home-layer{z-index:81;overflow:hidden;visibility:hidden;clip-path:inset(46% 39% 46% 39% round 12px);transform:translateY(34px);will-change:clip-path,transform}
+#app .splash-stage{z-index:82;overflow:hidden;pointer-events:auto;will-change:opacity}
+#app .splash-photo{position:absolute;overflow:hidden;border-radius:15px;background:#222;opacity:0;transform-origin:center;will-change:transform;box-shadow:0 10px 22px #0005}
+#app .splash-photo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+#app .splash-photo-1{left:11%;top:14%;width:37%;height:20%;transform:rotate(-10deg)}
+#app .splash-photo-2{left:54%;top:18%;width:31%;height:22%;transform:rotate(8deg)}
+#app .splash-photo-3{left:29%;top:35%;width:42%;height:22%;transform:rotate(5deg)}
+#app .splash-photo-4{left:5%;top:45%;width:30%;height:18%;transform:rotate(-12deg)}
+#app .splash-photo-5{left:63%;top:45%;width:31%;height:18%;transform:rotate(11deg)}
+#app .splash-photo-6{left:34%;top:58%;width:33%;height:17%;transform:rotate(-7deg)}
+#app .splash-folder{position:absolute;left:50%;bottom:9%;width:92px;height:64px;transform:translateX(-50%);transform-origin:center;will-change:transform;z-index:10}
+#app .splash-folder svg{display:block;width:100%;height:100%;overflow:visible}
+@media(max-width:480px){#app .splash-photo{border-radius:13px}}

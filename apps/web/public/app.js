@@ -1,4 +1,5 @@
 import { getSupabase, supabaseEnabled } from './supabase-client.js';
+import { playSplash } from './splash.js?v=53';
 import { demoExperiences, demoSessionCapacity } from './booking-demo-data.js';
 import {
   bookingCalendar,
@@ -16,6 +17,7 @@ import {
 } from './booking.js';
 
 const $ = s => document.querySelector(s);
+const appContent = $('#app-content');
 const icons = {
   discover: '<circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5Z"/>',
   together: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v3"/>',
@@ -1953,7 +1955,7 @@ function render() {
 
   const showOnboarding = route === 'discover' && (onboardingOpen || (!state.onboarded && !boardPreview));
 
-  $('#app').innerHTML = shell(content, activeTab);
+  appContent.innerHTML = shell(content, activeTab);
   if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   if (scrollTop) $('.shell').scrollTop = scrollTop;
   $('#app').classList.toggle('in-conversation', route === 'chat' && (selectedChat !== 'current' || canChat()));
@@ -1966,10 +1968,10 @@ function render() {
     if (log) log.scrollTop = log.scrollHeight;
   }
   if (route === 'community' && communityTab === 'questions') {
-    $('#app').insertAdjacentHTML('beforeend', `<button class="question-fab" data-go="questionWrite" aria-label="${t('질문 작성', '質問を書く')}">+</button>`);
+    appContent.insertAdjacentHTML('beforeend', `<button class="question-fab" data-go="questionWrite" aria-label="${t('질문 작성', '質問を書く')}">+</button>`);
   }
   if (showOnboarding) {
-    $('#app').insertAdjacentHTML('beforeend', onboardingSheet());
+    appContent.insertAdjacentHTML('beforeend', onboardingSheet());
   }
   if (route === 'discover') setupExperienceCarousel();
   save();
@@ -2262,3 +2264,5 @@ window.addEventListener('hashchange', () => {
 
 if (live) void restoreAccount();
 else render();
+
+if (route === 'discover' && !returningByEmail) playSplash($('#app'), appContent);
