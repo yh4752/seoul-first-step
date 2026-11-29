@@ -1,10 +1,10 @@
 # 2026-11-29 구조 변경 (최우선)
 하단 메뉴는 홈 / 채팅 / 커뮤니티 / 마이입니다.
 사용자 약속 생성·모집·관리 경로는 라우트 등록에서 제거되어 접근할 수 없습니다.
-새 흐름: detail → experienceApply → applicationDone → applications(마이).
-신청은 state.applications 배열에 저장하며 POST /experience-applications, GET /me/experience-applications 연동이 필요합니다.
-신청 데이터: id, experienceId, date, time, people, status. 날짜/시간은 희망 일정이며 실제 예약 가능 슬롯이 아닙니다.
-서버는 로그인, 경험 존재, 인원 및 일정 유효성, 중복 신청을 검증하고 접수/확정/취소 상태를 관리해야 합니다.
+예약 흐름은 detail → experienceApply → applicationDone → applications(마이) 순서입니다.
+웹 앱은 Supabase RPC로 서울 시간 기준 월별 일정 조회, 예약 신청, 본인 예약 취소를 처리합니다. 운영자가 승인할 때 DB가 정원을 확인합니다.
+기존 희망 일정 신청은 `slot_id` 없이 목록에 표시됩니다. `?preview=1`에서는 예시 일정, 승인 시연, 결제 데모를 사용할 수 있습니다.
+운영 절차는 [README의 일정 등록과 예약 확정](../README.md#일정-등록과-예약-확정)을 참고하세요.
 아래 이전 계약의 사용자 약속 생성 관련 항목은 폐기되었습니다. app.js에는 비활성 이전 함수가 일부 남아 있으나 views에 없는 경로는 홈으로 돌아갑니다.
 
 # Seoul First Step — 개발 인계

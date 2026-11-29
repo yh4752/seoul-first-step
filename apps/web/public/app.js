@@ -1,4 +1,8 @@
 import { getSupabase, supabaseEnabled } from './supabase-client.js';
+import {
+  bookingCalendar, bookingHasStarted, demoSlots, formatBookingDay, monthOf, monthOffset,
+  paymentPreview, seoulDay, slotDay,
+} from './booking.js';
 
 const $=s=>document.querySelector(s);
 const icons={discover:'<circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5Z"/>',together:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v3"/>',saved:'<path d="M6 3h12v18l-6-4-6 4Z"/>',my:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',back:'<path d="m14 6-6 6 6 6"/>',pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2"/>',check:'<path d="m5 12 4 4L19 6"/>',flow:'<rect x="8" y="2" width="8" height="5" rx="1"/><rect x="2" y="17" width="7" height="5" rx="1"/><rect x="15" y="17" width="7" height="5" rx="1"/><path d="M12 7v5H5v5m7-5h7v5"/>',globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',community:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>'};
@@ -42,8 +46,24 @@ function saveButton(id){return `<button class="save ${state.saved.includes(id)?'
 function card(x){return `<article class="experience-card"><button class="card-open" data-item="${x.id}"><div class="card-art wire-media" role="img" aria-label="${esc(title(x))} 이미지 영역"><span>IMAGE / ${esc(x.image.toUpperCase())}</span></div><div class="type-label">${x.type}</div><h3>${title(x)}</h3><div class="card-meta"><span>${x.area}</span><span>·</span><span>${x.cost}</span></div></button>${saveButton(x.id)}</article>`}
 function rail(){return `<aside class="rail"><div class="seoul-pass"><div class="pass-head"><span>YOUR SEOUL CHAPTER</span><span>✳</span></div><div class="pass-drawing wire-media"><span>CITY IMAGE</span></div><div class="pass-copy"><h3>${t('서울을 조금 더 가까이.','ソウルを、もっと近くに。')}</h3><p>${t('누군가의 평범한 하루가<br>당신의 특별한 여행이 되도록.','誰かのいつもの日常が、<br>あなたの特別な旅になる。')}</p><button class="secondary wide" data-go="applications">${t('나의 함께하기','一緒に楽しむ予定')}</button></div><div class="ticket-end"><span>SEOUL ↔ YOU</span><span>FIRST STEP</span></div></div><div class="rail-note"><div class="eyebrow">BETTER, TOGETHER</div><h3>${t('가이드가 아닌,<br>같은 경험을 하는 친구.','ガイドではなく、<br>一緒に体験する仲間。')}</h3><p>${t('연결 비용은 없어요.<br>실제 활동비는 각자 부담하고,<br>시간과 장소는 함께 정해요.','マッチング料は無料。<br>体験費は各自で負担し、<br>時間と場所は一緒に決めます。')}</p></div><div class="studio"><h3>${t('프로토타입 둘러보기','プロトタイプを体験')}</h3><p class="small muted">${t('PC방 카드를 눌러 첫 약속을 만들어보세요.','PCバンのカードから最初の約束へ。')}</p></div><div class="city-tag">37.5665° N &nbsp; 126.9780° E</div></aside>`}
 function previousDiscover(){let list=data.filter(x=>state.category==='all'||x.category===state.category);return `<div class="main-grid"><section><div class="feed-head"><div><div class="eyebrow" style="margin-bottom:10px">DISCOVER A DIFFERENT SEOUL</div><h1>${t('구경하는 서울에서,<br>경험하는 서울로.','眺めるソウルから、<br>体験するソウルへ。')}</h1><p>${state.role==='jp'?t('한국인과 함께, 서울의 새로운 일상을 발견해요.','韓国の仲間と、ソウルの新しい日常を。'):t('좋아하는 일상을 나누며, 일본인 친구와 가까워져요.','好きな日常を分かち合い、日本の仲間と近くに。')}</p></div><span class="pill">${icon('pin')} Seoul</span></div><article class="hero"><div class="hero-copy"><span class="pill">${t('이번 주의 첫걸음','今週のファーストステップ')}</span><h2>${t('게임 한 판,<br>라면 한 그릇,<br>새로운 친구.','ゲームも、<br>ラーメンも、<br>新しい友達も。')}</h2><p>${t('PC방의 진짜 재미는<br>함께할 때 시작되니까.','PCバンの楽しさは、<br>一緒にいることから。')}</p><button class="primary" data-item="pc">${t('이 경험 알아보기','この体験を見てみる')}</button></div><div class="hero-art wire-media" role="img" aria-label="대표 경험 이미지 자리"><span>HERO IMAGE</span></div></article><div class="chips" role="group" aria-label="경험 카테고리">${[['all','모든 경험','すべて'],['food','한 끼의 발견','食べる'],['play','같이 놀아요','遊ぶ'],['make','취향을 나눠요','作る']].map(([id,ko,ja])=>`<button class="chip ${state.category===id?'active':''}" data-category="${id}" aria-pressed="${state.category===id}">${t(ko,ja)}</button>`).join('')}</div><div class="section-title"><h2>${t('함께하면 더 좋은 일상','一緒なら、もっと楽しい日常')}</h2><small class="muted">${list.length} ${t('가지 첫걸음','つの体験')}</small></div><div class="cards">${list.map(card).join('')}</div><footer>${t('일러스트와 활동 조건은 UX 검증용 예시입니다. 스포츠는 실제 경기 일정 확인 후 참여할 수 있어요.','イラスト・条件はUX検証用の例です。スポーツは実際の試合日程の確認が必要です。')}</footer></section>${rail()}</div>`}
-function detail(){const x=item();return `<section class="screen">${backButton()}<div class="detail-hero wire-media" role="img" aria-label="경험 대표 이미지 자리"><span>EXPERIENCE IMAGE</span></div><div class="type-label">${x.type}</div><div class="detail-heading"><h1>${title(x)}</h1><button class="secondary" data-save="${x.id}" aria-label="경험 저장">${icon('saved')}</button></div><p class="muted" style="margin-top:12px">${desc(x)}</p><div class="tags">${x.tags.map(a=>`<span class="pill">${a}</span>`).join('')}</div><div class="facts"><div><span>${t('지역','エリア')}</span><strong>${x.area}</strong></div><div><span>${t('예상 활동비 / 1인','体験費 / 1人')}</span><strong>${x.cost}</strong></div><div><span>${t('추천 소요 시간','時間の目安')}</span><strong>${x.time}</strong></div></div><div class="panel purple"><h3>${t('함께하면 뭐가 다를까요?','一緒だと、何が違う？')}</h3><p>${x.id==='pc'?t('서로의 추천 메뉴를 고르고 한 팀으로 게임해요. 잘하는 사람이 알려주고, 모르는 표현은 함께 찾아보면 어느새 대화가 시작돼요.','おすすめのメニューを選び、同じチームでゲーム。得意なことを教え合えば、自然に会話が始まります。'):desc(x)}</p></div><h3>${t('이렇게 즐겨요','こんなふうに楽しもう')}</h3><ol class="bullets">${(state.lang==='ja'?x.jpguide:x.guide).slice(0,3).map(s=>`<li>${s}</li>`).join('')}</ol><button class="inline-link" data-go="guide">${t('문화·이용 가이드 자세히 보기','文化・利用ガイドを読む')}</button><div class="notice">${t('별도 연결·동행비는 없어요. 실제 활동비는 각자 부담하고, 공동 비용은 약속 전에 합의해요.','マッチング・同行料は無料。体験費は各自で支払い、共通費用は事前に相談します。')}</div><div class="actions"><button class="primary" data-action="join">${t('이 경험 신청하기','この体験に申し込む')}</button></div></section>`}
-function profile(){const step=Math.min(profileStep,2);const contents=step===0?`<label class="field"><span>이름</span><input name="nickname" value="${esc(state.nickname)}" maxlength="20" required placeholder="이름을 입력해 주세요"></label>`:step===1?`<label class="field"><span>어떤 언어를 사용할까요?</span><select name="language">${['한국어 + 日本語','한국어 중심','日本語 중심'].map(option=>`<option ${option===state.language?'selected':''}>${option}</option>`).join('')}</select></label>`:`<label class="field"><span>어떤 경험에 관심 있나요?</span><select name="interest">${['먹고 즐기는 경험','동네 산책','만들기와 취미'].map(option=>`<option ${option===state.interest?'selected':''}>${option}</option>`).join('')}</select></label><label class="check"><input type="checkbox" name="adult" required><span>성인입니다</span></label>`;return `<section class="screen narrow">${backButton()}${progress(step+1)}${intro('PROFILE · '+(step+1)+' / 3',step===0?'이름을 알려주세요':step===1?'사용 언어를 골라주세요':'관심 경험을 골라주세요','필요한 정보만 한 단계씩 설정합니다.')}<form id="profileForm">${contents}<button class="primary wide">${step===2?'홈으로':'계속'}</button></form></section>`}
+function detail(){const x=item();return `<section class="screen">${backButton()}<div class="detail-hero wire-media" role="img" aria-label="경험 대표 이미지 자리"><span>EXPERIENCE IMAGE</span></div><div class="type-label">${x.type}</div><div class="detail-heading"><h1>${title(x)}</h1><button class="secondary" data-save="${x.id}" aria-label="경험 저장">${icon('saved')}</button></div><p class="muted" style="margin-top:12px">${desc(x)}</p><div class="tags">${x.tags.map(a=>`<span class="pill">${a}</span>`).join('')}</div><div class="facts"><div><span>${t('지역','エリア')}</span><strong>${x.area}</strong></div><div><span>${t('예상 활동비 / 1인','体験費 / 1人')}</span><strong>${x.cost}</strong></div><div><span>${t('추천 소요 시간','時間の目安')}</span><strong>${x.time}</strong></div></div><div class="panel purple"><h3>${t('함께하면 뭐가 다를까요?','一緒だと、何が違う？')}</h3><p>${x.id==='pc'?t('서로의 추천 메뉴를 고르고 한 팀으로 게임해요. 잘하는 사람이 알려주고, 모르는 표현은 함께 찾아보면 어느새 대화가 시작돼요.','おすすめのメニューを選び、同じチームでゲーム。得意なことを教え合えば、自然に会話が始まります。'):desc(x)}</p></div><h3>${t('이렇게 즐겨요','こんなふうに楽しもう')}</h3><ol class="bullets">${(state.lang==='ja'?x.jpguide:x.guide).slice(0,3).map(s=>`<li>${s}</li>`).join('')}</ol><button class="inline-link" data-go="guide">${t('문화·이용 가이드 자세히 보기','文化・利用ガイドを読む')}</button><div class="notice">${t('별도 연결·동행비는 없어요. 실제 활동비는 각자 부담하고, 공동 비용은 약속 전에 합의해요.','マッチング・同行料は無料。体験費は各自で支払い、共通費用は事前に相談します。')}</div><div class="actions"><button class="primary" data-action="join">${t('예약 가능한 일정 보기','予約できる日程を見る')}</button></div></section>`}
+function profile() {
+  const step = Math.min(profileStep, 2);
+  const options = (choices, selected) => choices.map(([ko, ja]) =>
+    `<option value="${ko}"${ko === selected ? ' selected' : ''}>${t(ko, ja)}</option>`).join('');
+  const languageChoices = [['한국어 + 日本語', '韓国語と日本語'], ['한국어 중심', '韓国語が中心'], ['日本語 중심', '日本語が中心']];
+  const interestChoices = [['먹고 즐기는 경험', '食を楽しむ体験'], ['동네 산책', '街歩き'], ['만들기와 취미', 'ものづくりと趣味']];
+  const fields = [
+    `<label class="field"><span>${t('이름', '名前')}</span><input name="nickname" value="${esc(state.nickname)}" maxlength="20" required></label>`,
+    `<label class="field"><span>${t('사용할 언어', '使用する言語')}</span><select name="language">${options(languageChoices, state.language)}</select></label>`,
+    `<label class="field"><span>${t('관심 경험', '興味のある体験')}</span><select name="interest">${options(interestChoices, state.interest)}</select></label>
+     <label class="check"><input type="checkbox" name="adult" required><span>${t('성인입니다', '成人です')}</span></label>`,
+  ];
+  const headings = [t('이름을 알려주세요', 'お名前を教えてください'), t('사용 언어를 골라주세요', '使用する言語を選んでください'), t('관심 경험을 골라주세요', '興味のある体験を選んでください')];
+  const submit = step < 2 ? t('계속', '次へ') : state.afterLogin === 'experienceApply' ? t('예약 신청으로 돌아가기', '予約申請に戻る') : t('프로필 저장', 'プロフィールを保存');
+  return `<section class="screen narrow">${backButton()}${progress(step + 1)}<h1>${headings[step]}</h1>
+    <form id="profileForm">${fields[step]}<button class="primary wide">${submit}</button></form></section>`;
+}
 
 function field(label,name,type,value,extra=''){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`}
 function select(label,name,opts,value){return `<label class="field"><span>${label}</span><select name="${name}">${opts.map(x=>`<option ${x===value?'selected':''}>${x}</option>`).join('')}</select></label>`}
@@ -74,15 +94,17 @@ const destination={waiting:'pending',recruiting:'pending',chat:'chat',confirming
 return `<section class="screen">${intro('APPOINTMENT MANAGER','약속을 한곳에서 관리해요','저장한 경험, 진행 중인 약속, 내가 만든 모집을 확인할 수 있어요.')}<button class="primary wide" data-action="newProject">+ 약속 만들기</button><div class="tab-line">${[['saved','스크랩'],['ongoing','진행 중'],['created','내가 만든 약속']].map(([id,label])=>`<button data-manage-tab="${id}" class="${manageTab===id?'active':''}">${label}</button>`).join('')}</div>${isSaved?(state.saved.length?`<div class="cards">${data.filter(x=>state.saved.includes(x.id)).map(card).join('')}</div>`:`<div class="panel empty"><div class="large-icon">${icon('saved')}</div><h2>저장한 경험이 아직 없어요</h2><p>홈에서 마음에 드는 경험을 스크랩해 보세요.</p><button class="primary" data-go="discover">홈에서 경험 둘러보기</button></div>`):showAppointment?`<article class="panel"><div class="section-title">${statusBadge()}<small class="muted">${esc(state.date)}</small></div><h2>${title(item())}</h2><p class="muted" style="margin-top:8px">${esc(state.area)} · ${esc(state.time)} · ${esc(state.people)}</p><button class="primary" style="margin-top:22px" data-go="${destination}">약속 자세히 보기</button>${['chat','confirming','confirmed','active'].includes(state.status)?'<button class="secondary" style="margin-top:12px" data-go="chat">채팅방 열기</button>':''}</article>`:`<div class="panel empty"><div class="large-icon">✳</div><h2>${isCreated?'내가 만든 약속이 아직 없어요':'진행 중인 약속이 없어요'}</h2><p>${isCreated?'직접 약속을 만들어 함께할 사람을 찾아보세요.':'홈에서 경험을 고르거나 모집 중인 약속에 참여해 보세요.'}</p><button class="primary" data-${isCreated?'action="newProject"':'go="discover"'}>${isCreated?'약속 만들기':'홈으로 가기'}</button></div>`}</section>`}
 
 function saved(){manageTab='saved';return together()}
-function my(){return `<section class="screen narrow">${intro('MY · YOUR FIRST STEPS',t('안녕하세요,<br>'+esc(state.profile?state.nickname:'새로운 여행자')+' 님.','こんにちは、<br>'+esc(state.profile?state.nickname:'旅人')+'さん。'),t('당신의 속도로, 당신만의 서울을 만나세요.','自分のペースで、自分だけのソウルに出会おう。'))}<div class="panel"><div class="plan-row"><span>${t('참여자','参加者')}</span><strong>${state.role==='jp'?t('일본인 여행자','日本人旅行者'):t('한국인 참여자','韓国人参加者')}</strong></div><div class="plan-row"><span>${t('프로필','プロフィール')}</span><strong>${state.profile?(live?t('프로필 설정됨','設定済み'):t('데모 프로필 설정됨','デモ設定済み')):t('둘러보는 중','閲覧中')}</strong></div><div class="actions">${live&&!state.authenticated?`<button class="secondary" data-go="login">${t('이메일로 로그인','メールでログイン')}</button>`:`<button class="secondary" data-go="profile">${t('프로필 설정','プロフィール設定')}</button>${live?`<button class="secondary" data-action="logout">${t('로그아웃','ログアウト')}</button>`:''}`}</div></div><div class="panel"><h3>${t('언어 설정','表示言語')}</h3><div class="locale"><button data-lang="ko" class="${state.lang==='ko'?'selected':''}">한국어</button><button data-lang="ja" class="${state.lang==='ja'?'selected':''}">日本語</button></div></div>${state.record?`<button class="secondary wide" data-go="memory">${t('나의 경험 기록 보기','自分の体験記録')}</button>`:''}<div class="actions"><button class="secondary wide" data-go="applications">경험 신청 내역</button><button class="secondary wide" data-go="saved">스크랩한 경험</button></div></section>`}
+function my(){return `<section class="screen narrow">${intro('MY · YOUR FIRST STEPS',t('안녕하세요,<br>'+esc(state.profile?state.nickname:'새로운 여행자')+' 님.','こんにちは、<br>'+esc(state.profile?state.nickname:'旅人')+'さん。'),t('당신의 속도로, 당신만의 서울을 만나세요.','自分のペースで、自分だけのソウルに出会おう。'))}<div class="panel"><div class="plan-row"><span>${t('참여자','参加者')}</span><strong>${state.role==='jp'?t('일본인 여행자','日本人旅行者'):t('한국인 참여자','韓国人参加者')}</strong></div><div class="plan-row"><span>${t('프로필','プロフィール')}</span><strong>${state.profile?(live?t('프로필 설정됨','設定済み'):t('데모 프로필 설정됨','デモ設定済み')):t('둘러보는 중','閲覧中')}</strong></div><div class="actions">${live&&!state.authenticated?`<button class="secondary" data-go="login">${t('이메일로 로그인','メールでログイン')}</button>`:`<button class="secondary" data-go="profile">${t('프로필 설정','プロフィール設定')}</button>${live?`<button class="secondary" data-action="logout">${t('로그아웃','ログアウト')}</button>`:''}`}</div></div><div class="panel"><h3>${t('언어 설정','表示言語')}</h3><div class="locale"><button data-lang="ko" class="${state.lang==='ko'?'selected':''}">한국어</button><button data-lang="ja" class="${state.lang==='ja'?'selected':''}">日本語</button></div></div>${state.record?`<button class="secondary wide" data-go="memory">${t('나의 경험 기록 보기','自分の体験記録')}</button>`:''}<div class="actions"><button class="secondary wide" data-go="applications">${t('신청·예약 내역','申請・予約履歴')}</button><button class="secondary wide" data-go="saved">스크랩한 경험</button></div></section>`}
 function safety(){return `<section class="screen narrow">${backButton()}${intro('SAFETY · YOUR CHOICE COMES FIRST',t('언제든 멈춰도<br>괜찮아요.','いつでも、<br>やめて大丈夫。'),t('불편하다면 활동을 중단하고 안전한 장소로 이동하세요.','不安なら体験を中止し、安全な場所へ移動してください。'))}<div class="panel"><h3>${t('요청·약속 취소','申請・約束をキャンセル')}</h3><p class="small muted" style="margin-top:10px">${t('상대에게 취소 상태가 표시됩니다. 사유 작성은 필수가 아니에요. 이 데모에서는 실제 알림이 전송되지 않아요.','相手にキャンセル状態が表示されます。理由の入力は任意です。デモでは実際の通知は送られません。')}</p><button class="secondary wide" style="margin-top:18px" data-action="cancel">${t('취소 확정하기','キャンセルを確定')}</button></div><form id="reportForm" class="panel"><h3>${t('신고 및 차단','通報とブロック')}</h3>${select(t('신고 사유','通報理由'),'reason',[t('불편한 언행','不快な言動'),t('금전 요구','金銭の要求'),t('약속 불이행','約束の不履行'),t('기타','その他')],'')}<label class="field"><span>${t('내용 (선택)','内容（任意）')}</span><textarea name="report" maxlength="500"></textarea></label><label class="check"><input name="block" type="checkbox" checked><span>${t('이 참여자도 차단하기','この参加者をブロックする')}</span></label><div class="notice">${t('실제 운영팀 신고 접수 기능은 연결되지 않았습니다. 제출하면 데모에서 활동이 종료됩니다.','実際の運営への通報受付は未接続です。送信するとデモ内の体験が終了します。')}</div><button class="danger wide" type="submit">${t('데모 신고 제출·활동 종료','デモ通報を送信・体験終了')}</button></form></section>`}
-const liveForms = new Set(['loginForm', 'verifyForm', 'profileForm', 'experienceApplyForm']);
-const accountViews = new Set(['profile', 'experienceApply', 'applicationDone', 'applications']);
+const liveForms = new Set(['loginForm', 'verifyForm', 'profileForm']);
+const accountViews = new Set(['profile', 'applicationDone', 'applications']);
 const loginDestinations = new Set(['profile', 'experienceApply', 'applications']);
 const loginReturnKey = 'sfs-login-return-v1';
 let returningByEmail = live && (previewParams.has('code') || previewParams.has('error_code'));
 let liveUserId = null, authRevision = 0, authReady = false, authError = false, watchingAuth = false;
 let applicationRows = null, applicationError = false, loadingApplications = false, applicationRevision = 0;
+let bookingDraft, bookingSending = false, cancellingBooking = null;
+let paymentBookingId, paymentComplete = false;
 
 function resetApplicationList() {
   applicationRevision++;
@@ -107,6 +129,10 @@ async function loadAccount(client, user) {
     if (revision !== authRevision) return false;
     authError = Boolean(error);
     if (profile) Object.assign(state, profile, { profile: true });
+    if (bookingDraft) {
+      bookingDraft.slots = null;
+      bookingDraft.error = false;
+    }
   }
   authReady = !authError;
   return authReady;
@@ -149,7 +175,7 @@ function finishEmailLogin() {
   history.replaceState(null, '', url);
   if (!authReady || !liveUserId) {
     go('login');
-    toast('메일을 요청한 브라우저에서 로그인 링크를 다시 열어 주세요.');
+    toast(t('메일을 요청한 브라우저에서 로그인 링크를 다시 열어 주세요.', 'メールを送信したブラウザーでログインリンクを開き直してください。'));
     return;
   }
 
@@ -158,6 +184,7 @@ function finishEmailLogin() {
     localStorage.removeItem(loginReturnKey);
     if (loginDestinations.has(pending?.destination)) state.afterLogin = pending.destination;
     if (data.some(experience => experience.id === pending?.experienceId)) state.selected = pending.experienceId;
+    if (state.afterLogin === 'experienceApply') setBookingDraft(state.selected, pending?.booking);
   } catch {}
   if (state.profile) finishProfile();
   else go('profile');
@@ -171,11 +198,11 @@ function replaceRoute(next) {
 function accountView() {
   if (!live || !accountViews.has(route)) return null;
   if (!authReady) {
-    return `<section class="screen narrow">${backButton()}<div class="panel" role="status">${authError?'계정 정보를 불러오지 못했어요.':'계정 정보를 확인하고 있어요.'}</div>${authError?'<button class="secondary" data-action="retryAccount">다시 시도</button>':''}</section>`;
+    return `<section class="screen narrow">${backButton()}<div class="panel" role="status">${authError ? t('계정 정보를 불러오지 못했어요.', 'アカウント情報を読み込めませんでした。') : t('계정 정보를 확인하고 있어요.', 'アカウント情報を確認しています。')}</div>${authError ? `<button class="secondary" data-action="retryAccount">${t('다시 시도', '再試行')}</button>` : ''}</section>`;
   }
-  if (!liveUserId || (route === 'experienceApply' && !state.profile)) {
+  if (!liveUserId) {
     state.afterLogin = route === 'applicationDone' ? 'applications' : route;
-    replaceRoute(liveUserId ? 'profile' : 'login');
+    replaceRoute('login');
   }
   if (route === 'applications' && !applicationRows && !applicationError && !loadingApplications) {
     void readApplications();
@@ -190,17 +217,20 @@ async function readApplications() {
   try {
     const client = await getSupabase();
     const { data: rows, error } = await client.from('experience_applications')
-      .select('id,experience_id,requested_date,requested_time,people,status')
+      .select('id,experience_id,requested_date,requested_time,people,status,slot_id,meeting_place,meeting_place_ja')
       .eq('user_id', userId).order('created_at', { ascending: false }).order('id', { ascending: false });
     if (error) throw error;
     if (revision !== applicationRevision) return;
-    const labels = { pending: '접수 완료', confirmed: '확정', cancelled: '취소' };
     applicationRows = rows.map(row => ({
+      id: row.id,
       experienceId: row.experience_id,
       date: row.requested_date,
-      time: row.requested_time.slice(0, 5),
+      time: row.requested_time,
       people: row.people,
-      status: labels[row.status],
+      status: row.status,
+      slotId: row.slot_id,
+      place: row.meeting_place,
+      placeJa: row.meeting_place_ja,
     }));
   } catch {
     if (revision !== applicationRevision) return;
@@ -214,12 +244,17 @@ async function readApplications() {
 }
 
 async function sendLiveCode(email) {
+  const destination = state.afterLogin;
+  const experienceId = state.selected;
+  const booking = destination === 'experienceApply' && bookingDraft
+    ? { month: bookingDraft.month, date: bookingDraft.date, slotId: bookingDraft.slotId, people: bookingDraft.people }
+    : undefined;
   const client = await getSupabase();
   const emailRedirectTo = new URL('.', location.href).href;
   const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo } });
   if (error) throw error;
   try {
-    localStorage.setItem(loginReturnKey, JSON.stringify({ destination: state.afterLogin, experienceId: state.selected }));
+    localStorage.setItem(loginReturnKey, JSON.stringify({ destination, experienceId, booking }));
   } catch {}
   state.email = email;
   state.resendAt = Date.now() + 60000;
@@ -227,13 +262,13 @@ async function sendLiveCode(email) {
 
 async function resendLiveCode(button) {
   if (!state.email) { go('login'); return; }
-  if (Date.now() < state.resendAt) { toast('잠시 후 다시 요청해 주세요.'); return; }
+  if (Date.now() < state.resendAt) { toast(t('잠시 후 다시 요청해 주세요.', 'しばらくしてから再送してください。')); return; }
   button.disabled = true;
   try {
     await sendLiveCode(state.email);
-    toast('새 인증 메일을 보냈어요.');
+    toast(t('새 인증 메일을 보냈어요.', '新しい認証メールを送信しました。'));
   } catch {
-    toast('인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
+    toast(t('인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.', '認証メールを送信できませんでした。しばらくしてから再試行してください。'));
   } finally {
     button.disabled = false;
   }
@@ -250,17 +285,17 @@ async function submitLiveForm(form, values) {
   const submit = form.querySelector('button:not([type]), button[type="submit"]');
   if (submit?.disabled) return;
   if (submit) submit.disabled = true;
-  let failure = '처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  let failure = t('처리하지 못했어요. 잠시 후 다시 시도해 주세요.', '処理できませんでした。しばらくしてから再試行してください。');
   try {
     if (form.id === 'loginForm') {
-      failure = '인증 메일을 보내지 못했어요. 이메일을 확인하고 잠시 후 다시 시도해 주세요.';
+      failure = t('인증 메일을 보내지 못했어요. 이메일을 확인하고 잠시 후 다시 시도해 주세요.', '認証メールを送信できませんでした。アドレスを確認して再試行してください。');
       await sendLiveCode(values.get('email').trim());
       if (route === 'login') go('verify');
       return;
     }
     if (form.id === 'verifyForm') {
       if (!state.email) { go('login'); return; }
-      failure = '코드가 일치하지 않거나 만료됐어요. 다시 확인해 주세요.';
+      failure = t('코드가 일치하지 않거나 만료됐어요. 다시 확인해 주세요.', 'コードが一致しないか、期限切れです。もう一度ご確認ください。');
       const client = await getSupabase();
       const { data: { user }, error } = await client.auth.verifyOtp({ email: state.email, token: values.get('code'), type: 'email' });
       if (error) throw error;
@@ -278,7 +313,7 @@ async function submitLiveForm(form, values) {
     if (form.id === 'profileForm') {
       if (profileStep === 0) {
         const nickname = values.get('nickname').trim();
-        if (!nickname) { toast('이름을 입력해 주세요.'); return; }
+        if (!nickname) { toast(t('이름을 입력해 주세요.', '名前を入力してください。')); return; }
         state.nickname = nickname;
       } else if (profileStep === 1) {
         state.language = values.get('language');
@@ -298,31 +333,7 @@ async function submitLiveForm(form, values) {
       }
       profileStep++;
       render();
-      return;
     }
-
-    const userId = liveUserId;
-    const experienceId = item().id;
-    const client = await getSupabase();
-    const { error } = await client.rpc('apply_for_experience', {
-      p_experience_id: experienceId,
-      p_requested_date: values.get('date'),
-      p_requested_time: values.get('time'),
-      p_people: Number(values.get('people')),
-    });
-    if (error) {
-      const messages = {
-        INVALID_SCHEDULE: '서울 기준으로 아직 지나지 않은 날짜와 시간을 선택해 주세요.',
-        INVALID_PEOPLE: '신청 인원을 확인해 주세요.',
-        EXPERIENCE_NOT_FOUND: '현재 신청할 수 없는 체험이에요.',
-        PROFILE_REQUIRED: '로그인과 프로필 설정을 확인해 주세요.',
-      };
-      failure = error.code === '23505' ? '이미 같은 일정으로 신청했어요.' : messages[error.message] || failure;
-      throw error;
-    }
-    if (userId !== liveUserId) return;
-    resetApplicationList();
-    if (route === 'experienceApply') go('applicationDone');
   } catch {
     if (form.isConnected) toast(failure);
   } finally {
@@ -344,21 +355,68 @@ async function signOutLive() {
   }
 }
 
-const views={experienceApply,applicationDone,applications,feedDetail,chatInfo,questionWrite,chats,community,login,verify,discover,detail,profile,chat,guide,memory,saved,my,safety};
+const views={experienceApply,applicationDone,applications,paymentDemo,feedDetail,chatInfo,questionWrite,chats,community,login,verify,discover,detail,profile,chat,guide,memory,saved,my,safety};
 let renderedRoute;
-function render(){if(!views[route])route='discover';if(renderedRoute==='applications'&&route!=='applications')resetApplicationList();const content=accountView()??views[route]();renderedRoute=route;document.documentElement.lang=state.lang;document.title=`${route==='flow'?'UI Flow · ':''}Seoul First Step`;$('#app').innerHTML=shell(content,['discover','detail','guide','flow'].includes(route)?'discover':['my','applications','applicationDone','saved'].includes(route)?'my':['chats','chat','chatInfo'].includes(route)?'chats':['community','questionWrite','feedDetail'].includes(route)?'community':'discover');$('#app').classList.toggle('in-conversation',route==='chat'&&(selectedChat!=='current'||canChat()));if(route==='chat'){const log=document.querySelector('.conversation-log');if(log)log.scrollTop=log.scrollHeight}if(route==='community'&&communityTab==='questions')$('#app').insertAdjacentHTML('beforeend','<button class="question-fab" data-go="questionWrite" aria-label="질문 작성">+</button>');save()}
+function render() {
+  if (!Object.hasOwn(views, route)) route = 'discover';
+  if (route === 'paymentDemo' && !currentPaymentBooking()) replaceRoute('applications');
+  if (renderedRoute === 'applications' && route !== 'applications') resetApplicationList();
+  const keepCalendarPosition = renderedRoute === route && route === 'experienceApply';
+  const focused = keepCalendarPosition ? document.activeElement?.id : null;
+  const scrollTop = keepCalendarPosition ? $('.shell')?.scrollTop : 0;
+  const content = accountView() ?? views[route]();
+  renderedRoute = route;
+  document.documentElement.lang = state.lang;
+  document.title = 'Seoul First Step';
+  $('#app').innerHTML = shell(content, ['my', 'applications', 'applicationDone', 'paymentDemo', 'saved'].includes(route) ? 'my'
+    : ['chats', 'chat', 'chatInfo'].includes(route) ? 'chats'
+    : ['community', 'questionWrite', 'feedDetail'].includes(route) ? 'community' : 'discover');
+  if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+  if (scrollTop) $('.shell').scrollTop = scrollTop;
+  $('#app').classList.toggle('in-conversation', route === 'chat' && (selectedChat !== 'current' || canChat()));
+  if (route === 'chat') {
+    const log = $('.conversation-log');
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+  if (route === 'community' && communityTab === 'questions') $('#app').insertAdjacentHTML('beforeend', '<button class="question-fab" data-go="questionWrite" aria-label="질문 작성">+</button>');
+  save();
+}
 function resetApprovals(){state.mine=false;state.other=false;state.version++}
 function finalCheck(){if(state.mine&&state.other){state.status='confirmed';go('confirmed')}else{state.status='confirming';render()}}
 function collectPlan(form){for(const key of ['date','tripStart','tripEnd','time','area','people','language','budget','place','requestMessage'])if(form.has(key))state[key]=form.get(key)}
 function validTrip(form){const start=form.get('tripStart'),end=form.get('tripEnd'),meet=form.get('date');if(start&&end&&start>end){toast(t('여행 종료일은 시작일 이후로 선택해 주세요.','旅行終了日は開始日以降にしてください。'));return false}if(start&&end&&meet&&(meet<start||meet>end)){toast(t('만남 날짜는 여행 기간 안에서 선택해 주세요.','待ち合わせ日は旅行期間内で選択してください。'));return false}return true}
 function preview(r){state.selected='pc';state.activity='pc';emptyMode=false;if(['chat','confirmation','confirmed','complete'].includes(r)){state.profile=true;state.status=r==='chat'?'chat':r==='confirmation'?'confirming':'confirmed';state.mine=false;state.other=false;if(['confirmed','complete'].includes(r))state.mine=state.other=true}go(r)}
-document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;if(b.dataset.feed!==undefined){state.selectedFeed=Number(b.dataset.feed);go('feedDetail');return}if(b.dataset.chatRoom){selectedChat=b.dataset.chatRoom;go('chat');return}if(b.dataset.go){if(b.dataset.go==='chat'&&route!=='chatInfo')selectedChat='current';go(b.dataset.go);return}if(b.dataset.item){state.selected=b.dataset.item;go('detail');return}if(b.dataset.save){const id=b.dataset.save;state.saved=state.saved.includes(id)?state.saved.filter(x=>x!==id):[...state.saved,id];save();render();toast(t('저장 목록을 업데이트했어요.','保存リストを更新しました。'));return}if(b.dataset.lang){state.lang=b.dataset.lang;render();return}if(b.dataset.category){state.category=b.dataset.category;render();return}if(b.dataset.tab){togetherTab=b.dataset.tab;render();return}if(b.dataset.manageTab){manageTab=b.dataset.manageTab;render();return}if(b.dataset.communityTab){communityTab=b.dataset.communityTab;render();return}if(b.dataset.rating){state.review=$('[name=review]')?.value||'';state.again=$('[name=again]')?.checked||false;state.rating=Number(b.dataset.rating);document.querySelectorAll('[data-rating]').forEach(x=>{x.classList.toggle('on',Number(x.dataset.rating)<=state.rating);x.setAttribute('aria-pressed',String(Number(x.dataset.rating)===state.rating))});save();return}if(b.dataset.preview){preview(b.dataset.preview);return}switch(b.dataset.action){case'carouselPrev':case'carouselNext':{const rail=$('.home-carousel');if(rail){const card=rail.querySelector('.home-experience');rail.scrollBy({left:(card.getBoundingClientRect().width+12)*(b.dataset.action==='carouselNext'?1:-1),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}break;case'openCommunityFeed':communityTab='feed';go('community');break;case'newProject':state.afterLogin='project';go(state.authenticated?(state.profile?'project':'profile'):'login');break;case'publishProject':publishProject();break;case'closeProject':state.status='cancelled';go('projectManage');break;case'retryAccount':void restoreAccount();break;case'retryApplications':resetApplicationList();render();break;case'resend':if(live){void resendLiveCode(b);break}if(Date.now()<state.resendAt){toast('잠시 후 다시 요청해 주세요.');return}state.codeExpiry=Date.now()+300000;state.resendAt=Date.now()+30000;toast('새 데모 코드: 123456 · 5분 유효');break;case'logout':if(live){void signOutLive();break}state.authenticated=false;go('login');break;case'back':back();break;case'toggleLang':state.lang=state.lang==='ko'?'ja':'ko';render();break;case'join':if(live){go('experienceApply');break}state.afterLogin='experienceApply';go(state.authenticated?(state.profile?'experienceApply':'profile'):'login');break;case'toggleEmpty':emptyMode=!emptyMode;render();break;case'approve':state.status='chat';state.mine=state.other=false;state.messages=[];go('together');break;case'decline':state.status='declined';go('pending');break;case'expire':state.status='expired';go('pending');break;case'declineIncoming':state.status='recruiting';go('pending');toast(t('신청을 거절했어요. 모집은 계속됩니다.','申請を辞退しました。募集は続きます。'));break;case'translation':translation=!translation;render();break;case'toConfirm':if(state.status==='confirmed'){go('confirmed')}else{state.status='confirming';go('confirmation')}break;case'otherConfirm':state.other=true;finalCheck();break;case'cancel':state.status='cancelled';state.mine=state.other=false;go('pending');break;case'retry':state.status='none';state.mine=state.other=false;emptyMode=false;go('settings');break;case'switchRole':state.role=state.role==='jp'?'kr':'jp';state.nickname=state.role==='jp'?'Mio':'서연';render();toast(t('참여자 관점을 전환했어요.','参加者の視点を切り替えました。'));break;case'reset':state=fresh();historyStack=[];emptyMode=false;go('discover');toast(t('데모 기록을 초기화했어요.','デモ記録をリセットしました。'));break}});
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(!f.checkValidity())return;const values=new FormData(f);if(live&&liveForms.has(f.id)){void submitLiveForm(f,values);return}switch(f.id){case'experienceApplyForm':{const date=values.get('date');if(!date||date<new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})){toast('신청 날짜를 확인해 주세요.');return}state.applications ||= [];state.applications.unshift({id:Date.now().toString(),experienceId:state.selected,date,time:values.get('time'),people:values.get('people'),status:'접수 완료'});go('applicationDone');break;}case'questionForm':if(!values.get('title').trim()||!values.get('body').trim()){toast('제목과 내용을 입력해 주세요.');return}state.questions.unshift({title:values.get('title').trim(),body:values.get('body').trim()});communityTab='questions';go('community');break;case'projectForm':if(!validTrip(values))return;state.projectDraft=Object.fromEntries(values);go('projectReview');break;case'loginForm':state.email=values.get('email').trim();state.codeExpiry=Date.now()+300000;state.resendAt=Date.now()+30000;go('verify');break;case'verifyForm':if(Date.now()>state.codeExpiry){toast('코드가 만료됐어요. 다시 받아주세요.');return}if(values.get('code')!=='123456'){toast('인증 코드가 일치하지 않아요.');return}state.authenticated=true;go(state.profile?(state.afterLogin||'discover'):'profile');break;case'profileForm':if(profileStep===0){state.nickname=values.get('nickname').trim()||'Mio';profileStep=1;render()}else if(profileStep===1){state.language=values.get('language');profileStep=2;render()}else{state.interest=values.get('interest');state.profile=true;profileStep=0;const destination=state.afterLogin||'discover';state.afterLogin=null;go(destination)}break;case'settingsForm':if(!validTrip(values))return;collectPlan(values);state.place=state.area==='홍대 · 연남'?'홍대입구역 3번 출구 앞':state.area==='망원 · 합정'?'망원역 2번 출구 앞':state.area==='동대문'?'동대문역 9번 출구 앞':'잠실종합운동장역 5번 출구 앞';emptyMode=false;go('list');break;case'createForm':if(!validTrip(values))return;collectPlan(values);state.activity=state.selected;state.status='recruiting';state.ownRecruit=true;state.mine=state.other=false;go('pending');break;case'editForm':if(!validTrip(values))return;collectPlan(values);resetApprovals();state.status='confirming';go('confirmation');toast(t('조건이 변경되어 양쪽 확인을 초기화했어요.','条件変更により双方の確認をリセットしました。'));break;case'requestForm':state.activity=state.selected;state.requestMessage=values.get('requestMessage');state.status='waiting';state.ownRecruit=false;go('pending');break;case'chatForm':{const message=values.get('message').trim();if(!message)return;if(selectedChat==='current'){if(!canChat())return;state.messages.push(message)}else{state.sampleMessages ||= {};state.sampleMessages[selectedChat] ||= [];state.sampleMessages[selectedChat].push(message)}render();document.querySelector('.conversation-compose input')?.focus();break;}case'confirmForm':state.mine=true;finalCheck();break;case'completeForm':if(!state.rating){toast(t('만족도를 선택해 주세요.','満足度を選んでください。'));return}state.review=values.get('review');state.again=values.has('again');state.record={review:state.review,rating:state.rating,date:state.date,activity:state.selected};state.status='complete';go('memory');break;case'reportForm':state.status='reported';state.blocked=values.has('block');state.mine=state.other=false;go('pending');toast(t('데모 신고 완료 · 실제 접수는 되지 않습니다.','デモ通報完了 · 実際の受付ではありません。'));break}});
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;if(b.dataset.bookingAction){bookingAction(b,e.detail>0);return}if(b.dataset.feed!==undefined){state.selectedFeed=Number(b.dataset.feed);go('feedDetail');return}if(b.dataset.chatRoom){selectedChat=b.dataset.chatRoom;go('chat');return}if(b.dataset.go){if(b.dataset.go==='chat'&&route!=='chatInfo')selectedChat='current';go(b.dataset.go);return}if(b.dataset.item){state.selected=b.dataset.item;go('detail');return}if(b.dataset.save){const id=b.dataset.save;state.saved=state.saved.includes(id)?state.saved.filter(x=>x!==id):[...state.saved,id];save();render();toast(t('저장 목록을 업데이트했어요.','保存リストを更新しました。'));return}if(b.dataset.lang){state.lang=b.dataset.lang;render();return}if(b.dataset.category){state.category=b.dataset.category;render();return}if(b.dataset.tab){togetherTab=b.dataset.tab;render();return}if(b.dataset.manageTab){manageTab=b.dataset.manageTab;render();return}if(b.dataset.communityTab){communityTab=b.dataset.communityTab;render();return}if(b.dataset.rating){state.review=$('[name=review]')?.value||'';state.again=$('[name=again]')?.checked||false;state.rating=Number(b.dataset.rating);document.querySelectorAll('[data-rating]').forEach(x=>{x.classList.toggle('on',Number(x.dataset.rating)<=state.rating);x.setAttribute('aria-pressed',String(Number(x.dataset.rating)===state.rating))});save();return}if(b.dataset.preview){preview(b.dataset.preview);return}switch(b.dataset.action){case'carouselPrev':case'carouselNext':{const rail=$('.home-carousel');if(rail){const card=rail.querySelector('.home-experience');rail.scrollBy({left:(card.getBoundingClientRect().width+12)*(b.dataset.action==='carouselNext'?1:-1),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}break;case'openCommunityFeed':communityTab='feed';go('community');break;case'newProject':state.afterLogin='project';go(state.authenticated?(state.profile?'project':'profile'):'login');break;case'publishProject':publishProject();break;case'closeProject':state.status='cancelled';go('projectManage');break;case'retryAccount':void restoreAccount();break;case'resend':if(live){void resendLiveCode(b);break}if(Date.now()<state.resendAt){toast('잠시 후 다시 요청해 주세요.');return}state.codeExpiry=Date.now()+300000;state.resendAt=Date.now()+30000;toast('새 데모 코드: 123456 · 5분 유효');break;case'logout':if(live){void signOutLive();break}state.authenticated=false;go('login');break;case'back':back();break;case'toggleLang':state.lang=state.lang==='ko'?'ja':'ko';render();break;case'join':setBookingDraft(state.selected);go('experienceApply');break;case'toggleEmpty':emptyMode=!emptyMode;render();break;case'approve':state.status='chat';state.mine=state.other=false;state.messages=[];go('together');break;case'decline':state.status='declined';go('pending');break;case'expire':state.status='expired';go('pending');break;case'declineIncoming':state.status='recruiting';go('pending');toast(t('신청을 거절했어요. 모집은 계속됩니다.','申請を辞退しました。募集は続きます。'));break;case'translation':translation=!translation;render();break;case'toConfirm':if(state.status==='confirmed'){go('confirmed')}else{state.status='confirming';go('confirmation')}break;case'otherConfirm':state.other=true;finalCheck();break;case'cancel':state.status='cancelled';state.mine=state.other=false;go('pending');break;case'retry':state.status='none';state.mine=state.other=false;emptyMode=false;go('settings');break;case'switchRole':state.role=state.role==='jp'?'kr':'jp';state.nickname=state.role==='jp'?'Mio':'서연';render();toast(t('참여자 관점을 전환했어요.','参加者の視点を切り替えました。'));break;case'reset':state=fresh();historyStack=[];emptyMode=false;go('discover');toast(t('데모 기록을 초기화했어요.','デモ記録をリセットしました。'));break}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(!f.checkValidity())return;if(f.id==='bookingForm'){void submitBooking();return}const values=new FormData(f);if(live&&liveForms.has(f.id)){void submitLiveForm(f,values);return}switch(f.id){case'questionForm':if(!values.get('title').trim()||!values.get('body').trim()){toast('제목과 내용을 입력해 주세요.');return}state.questions.unshift({title:values.get('title').trim(),body:values.get('body').trim()});communityTab='questions';go('community');break;case'projectForm':if(!validTrip(values))return;state.projectDraft=Object.fromEntries(values);go('projectReview');break;case'loginForm':state.email=values.get('email').trim();state.codeExpiry=Date.now()+300000;state.resendAt=Date.now()+30000;go('verify');break;case'verifyForm':if(Date.now()>state.codeExpiry){toast('코드가 만료됐어요. 다시 받아주세요.');return}if(values.get('code')!=='123456'){toast('인증 코드가 일치하지 않아요.');return}state.authenticated=true;go(state.profile?(state.afterLogin||'discover'):'profile');break;case'profileForm':if(profileStep===0){state.nickname=values.get('nickname').trim()||'Mio';profileStep=1;render()}else if(profileStep===1){state.language=values.get('language');profileStep=2;render()}else{state.interest=values.get('interest');state.profile=true;profileStep=0;const destination=state.afterLogin||'discover';state.afterLogin=null;go(destination)}break;case'settingsForm':if(!validTrip(values))return;collectPlan(values);state.place=state.area==='홍대 · 연남'?'홍대입구역 3번 출구 앞':state.area==='망원 · 합정'?'망원역 2번 출구 앞':state.area==='동대문'?'동대문역 9번 출구 앞':'잠실종합운동장역 5번 출구 앞';emptyMode=false;go('list');break;case'createForm':if(!validTrip(values))return;collectPlan(values);state.activity=state.selected;state.status='recruiting';state.ownRecruit=true;state.mine=state.other=false;go('pending');break;case'editForm':if(!validTrip(values))return;collectPlan(values);resetApprovals();state.status='confirming';go('confirmation');toast(t('조건이 변경되어 양쪽 확인을 초기화했어요.','条件変更により双方の確認をリセットしました。'));break;case'requestForm':state.activity=state.selected;state.requestMessage=values.get('requestMessage');state.status='waiting';state.ownRecruit=false;go('pending');break;case'chatForm':{const message=values.get('message').trim();if(!message)return;if(selectedChat==='current'){if(!canChat())return;state.messages.push(message)}else{state.sampleMessages ||= {};state.sampleMessages[selectedChat] ||= [];state.sampleMessages[selectedChat].push(message)}render();document.querySelector('.conversation-compose input')?.focus();break;}case'confirmForm':state.mine=true;finalCheck();break;case'completeForm':if(!state.rating){toast(t('만족도를 선택해 주세요.','満足度を選んでください。'));return}state.review=values.get('review');state.again=values.has('again');state.record={review:state.review,rating:state.rating,date:state.date,activity:state.selected};state.status='complete';go('memory');break;case'reportForm':state.status='reported';state.blocked=values.has('block');state.mine=state.other=false;go('pending');toast(t('데모 신고 완료 · 실제 접수는 되지 않습니다.','デモ通報完了 · 実際の受付ではありません。'));break}});
 window.addEventListener('hashchange',()=>{const r=location.hash.slice(1)||'discover';if(r!==route){route=r;render();window.scrollTo(0,0)}});
-if(live)void restoreAccount();else render();
+document.addEventListener('change', event => {
+  if (event.target.id !== 'booking-people' || route !== 'experienceApply') return;
+  bookingDraft.people = Number(event.target.value);
+  keepAvailableSelection(bookingDraft);
+  render();
+});
 
-function login(){return `<section class="screen narrow">${backButton()}${intro('ACCOUNT · EMAIL','이메일로 시작하기','가입한 이메일이 없다면 인증 후 프로필을 만들어요.')}<form id="loginForm"><label class="field"><span>이메일</span><input type="email" name="email" autocomplete="email" required value="${esc(state.email||'')}" placeholder="name@example.com"></label><button class="primary wide">${live?'인증 메일 받기':'인증 코드 받기'}</button></form>${live?'':'<div class="notice">와이어프레임 시연입니다. 메일은 발송되지 않으며 데모 코드는 123456입니다.</div>'}<button class="inline-link" data-go="discover">먼저 둘러보기</button></section>`}
-function verify(){return `<section class="screen narrow">${backButton()}${intro('ACCOUNT · VERIFY',live?'인증 메일을 확인해 주세요':'인증 코드 입력',esc(state.email||'이메일 입력 후 진행해주세요.'))}${live?'<p class="notice">이 브라우저에서 메일의 로그인 링크를 열어 주세요. 인증 코드를 받았다면 아래에 입력할 수 있어요.</p>':''}<form id="verifyForm"><label class="field"><span>${live?'이메일 인증 코드':'6자리 인증 코드 · 5분 유효'}</span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="${live?'[0-9]{6,10}':'[0-9]{6}'}" maxlength="${live?'10':'6'}" required ${live?'':'placeholder="123456"'}></label><button class="primary wide">확인하고 계속하기</button></form><div class="actions"><button class="secondary" data-action="resend">${live?'인증 메일 다시 받기':'코드 다시 받기'}</button><button class="secondary" data-go="login">이메일 수정</button></div>${live?'':'<div class="notice">데모 코드 123456 · 재요청은 30초 후 가능해요. 실제 이메일 인증이나 보안 세션은 연결되지 않았습니다.</div>'}</section>`}
+function login() {
+  return `<section class="screen narrow">${backButton()}
+    <h1>${t('이메일로 시작하기', 'メールアドレスで始める')}</h1>
+    <p class="notice">${live ? t('처음이라면 이메일 인증 후 프로필을 만들어요.', '初めての方はメール認証後にプロフィールを作成します。') : t('데모 인증 코드는 123456입니다.', 'デモ認証コードは123456です。')}</p>
+    <form id="loginForm"><label class="field"><span>${t('이메일', 'メールアドレス')}</span>
+      <input type="email" name="email" autocomplete="email" required value="${esc(state.email || '')}" placeholder="name@example.com"></label>
+      <button class="primary wide">${live ? t('인증 메일 받기', '認証メールを受け取る') : t('인증 코드 받기', '認証コードを受け取る')}</button></form>
+    <button class="inline-link" data-go="discover">${t('먼저 둘러보기', '先に体験を探す')}</button></section>`;
+}
+
+function verify() {
+  return `<section class="screen narrow">${backButton()}
+    <h1>${live ? t('인증 메일을 확인해 주세요', '認証メールを確認してください') : t('인증 코드 입력', '認証コードを入力')}</h1>
+    <p>${esc(state.email || '')}</p>
+    <p class="notice">${live ? t('이 브라우저에서 메일의 로그인 링크를 열어 주세요. 인증 코드를 받았다면 아래에 입력할 수 있어요.', 'このブラウザーでメール内のログインリンクを開いてください。認証コードを受け取った場合は下に入力できます。') : t('데모 코드 123456 · 5분 유효', 'デモコード 123456 · 有効期限5分')}</p>
+    <form id="verifyForm"><label class="field"><span>${t('이메일 인증 코드', 'メール認証コード')}</span>
+      <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="${live ? '[0-9]{6,10}' : '[0-9]{6}'}" maxlength="${live ? '10' : '6'}" required${live ? '' : ' placeholder="123456"'}></label>
+      <button class="primary wide">${t('확인하고 계속하기', '確認して続行')}</button></form>
+    <div class="actions"><button class="secondary" data-action="resend">${t('다시 받기', '再送する')}</button>
+      <button class="secondary" data-go="login">${t('이메일 수정', 'アドレスを変更')}</button></div></section>`;
+}
 
 function project(){const d=state.projectDraft||state;return `<section class="screen narrow">${backButton()}${intro('CREATE · MY PLAN','약속 만들기','내가 하고 싶은 서울의 일상을 함께할 사람에게 제안해요.')}<form id="projectForm">${field('약속 제목','title','text',d.title||'','required maxlength="60" placeholder="예: 망원시장에서 서로 추천하는 간식 먹기"')}<label class="field"><span>함께 할 활동</span><textarea name="description" required maxlength="1000" placeholder="무엇을 하고, 어떤 이야기를 나누고 싶은가요?">${esc(d.description||'')}</textarea></label><div class="row">${field('여행·참여 가능 시작일','tripStart','date',d.tripStart,'required')}${field('여행·참여 가능 종료일','tripEnd','date',d.tripEnd,'required')}${field('만날 날짜','date','date',d.date,'required')}${field('만날 시간','time','time',d.time,'required')}</div>${field('지역','area','text',d.area,'required maxlength="40"')}${field('공개 만남 장소','place','text',d.place,'required maxlength="100"')}${select('총 참여 인원 (나 포함)','people',['1:1','3–4인 소규모'],d.people)}${select('대화 언어','language',['한국어 + 日本語','한국어 중심','日本語 중심'],d.language)}${field('1인 예상 활동비 상한 (원)','budget','number',d.budget,'required min="0" max="200000" step="1000"')}<label class="check"><input type="checkbox" required><span>공개된 장소에서 만나며, 실제 활동비는 각자 부담하고 공동 비용은 미리 합의합니다.</span></label><button class="primary wide">약속 미리보기</button></form><p class="notice">이 데모는 한 번에 하나의 약속을 진행할 수 있어요. 작성 내용은 이 브라우저에 저장됩니다.</p></section>`}
 function projectSummary(d){return `<div class="panel"><div class="wire-media" style="height:120px"><span>활동 이미지 영역</span></div><h2 style="margin-top:16px">${esc(d.title||'내가 만드는 약속')}</h2><p class="review-body" style="margin-top:12px">${esc(d.description||'함께할 활동 소개')}</p>${[['가능 기간',d.tripStart+' – '+d.tripEnd],['약속 일정',d.date+' · '+d.time],['지역',d.area],['공개 장소',d.place],['인원 · 언어',d.people+' · '+d.language],['각자 부담',Number(d.budget||0).toLocaleString()+'원 이내']].map(([k,v])=>`<div class="plan-row"><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}</div>`}
@@ -378,22 +436,255 @@ function questionWrite(){return `<section class="screen narrow question-write"><
 
 function feedDetail(){const post=outingPosts()[state.selectedFeed||0];if(!post)return community();return `<article class="screen feed-detail">${backButton()}<p class="eyebrow">함께 놀았던 순간</p><h1>${post.activity}</h1><p class="muted">${post.name} · ${post.date}</p><div class="wire-media feed-cover" role="img" aria-label="게시물 대표 이미지 영역">함께한 순간 이미지</div><div class="feed-prose"><p>${post.body}</p><h2>함께 발견한 것들</h2><p>처음에는 서로의 취향을 물어보며 천천히 시작했어요. 좋아하는 것 하나씩을 추천하다 보니 자연스럽게 이야기가 이어졌어요.</p><h2>다음에 함께한다면</h2><p>서두르지 않고 둘러볼 시간을 넉넉하게 잡으면 좋겠어요. 만날 장소와 각자 사용할 예산도 미리 나눠 보세요.</p></div><button class="secondary" data-go="community">피드 목록 보기</button></article>`}
 
-function experienceApply(){return `<section class="screen narrow">${backButton()}${intro('EXPERIENCE','경험 신청','원하는 날짜와 시간을 선택해 주세요.')}<div class="panel"><h2>${title(item())}</h2><p>${item().area} · ${item().cost}</p></div><form id="experienceApplyForm"><label class="field"><span>희망 날짜</span><input name="date" type="date" min="${new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})}" required></label><label class="field"><span>희망 시간</span><select name="time"><option>10:00</option><option>14:00</option><option>18:00</option></select></label><label class="field"><span>신청 인원</span><select name="people"><option value="1">1명</option><option value="2">2명</option></select></label><p class="notice">희망 일정으로 신청하며, 확정 여부는 신청 내역에서 확인해요.</p><button class="primary wide" type="submit">신청하기</button></form></section>`}
-function applicationDone(){return `<section class="screen narrow">${intro('EXPERIENCE','신청을 접수했어요','일정이 확정되면 신청 내역에서 확인할 수 있어요.')}<button class="primary wide" data-go="applications">신청 내역 보기</button><button class="secondary wide" data-go="discover">다른 경험 둘러보기</button></section>`}
+function setBookingDraft(experienceId, restored = {}) {
+  const current = monthOf(seoulDay());
+  const month = /^\d{4}-(0[1-9]|1[0-2])-01$/.test(restored?.month) && restored.month >= current ? restored.month : current;
+  const date = typeof restored?.date === 'string' && monthOf(restored.date) === month ? restored.date : '';
+  bookingDraft = { experienceId, month, date, people: restored?.people === 2 ? 2 : 1,
+    slotId: date && typeof restored.slotId === 'string' ? restored.slotId : '', slots: null, error: false };
+}
+
+function keepAvailableSelection(draft) {
+  if (!draft.slots.some(slot => slotDay(slot) === draft.date)) draft.date = '';
+  if (!draft.slots.some(slot => slot.id === draft.slotId && slotDay(slot) === draft.date && slot.remaining >= draft.people)) draft.slotId = '';
+}
+
+async function readBookingSlots(draft) {
+  draft.loading = true;
+  try {
+    const client = await getSupabase();
+    const { data: slots, error } = await client.rpc('list_experience_slots', {
+      p_experience_id: draft.experienceId, p_from: draft.month, p_to: monthOffset(draft.month, 1),
+    });
+    if (error) throw error;
+    draft.slots = slots;
+    keepAvailableSelection(draft);
+  } catch {
+    draft.error = true;
+  } finally {
+    draft.loading = false;
+    if (bookingDraft === draft && route === 'experienceApply') render();
+  }
+}
+
+function experienceApply() {
+  const experience = item();
+  if (bookingDraft?.experienceId !== experience.id) setBookingDraft(experience.id);
+  if (!live) {
+    bookingDraft.slots = demoSlots(experience.id, bookingDraft.month, state.applications ?? []);
+    keepAvailableSelection(bookingDraft);
+  } else if (!bookingDraft.slots && !bookingDraft.error && !bookingDraft.loading) {
+    void readBookingSlots(bookingDraft);
+  }
+  const accountStep = !state.authenticated ? 'login' : !state.profile ? 'profile' : 'book';
+  return `<section class="screen narrow booking-screen">${backButton()}
+    <h1>${t('예약 가능한 일정', '予約できる日程')}</h1>
+    <p class="booking-context"><strong>${title(experience)}</strong><br>${t('서울 시간 기준', 'ソウル時間')}</p>
+    ${bookingCalendar(bookingDraft, state.lang, accountStep, bookingSending)}</section>`;
+}
+
+async function submitBooking() {
+  if (bookingSending || route !== 'experienceApply') return;
+  const draft = bookingDraft;
+  const slot = draft?.slots?.find(candidate => candidate.id === draft.slotId && candidate.remaining >= draft.people);
+  if (!slot) return;
+  if (live && !authReady) {
+    if (authError) void restoreAccount();
+    toast(t('계정 정보를 확인하는 중이에요. 잠시 후 다시 시도해 주세요.', 'アカウント情報を確認しています。しばらくしてから再試行してください。'));
+    return;
+  }
+  if (!state.authenticated || (live && !liveUserId) || !state.profile) {
+    state.afterLogin = 'experienceApply';
+    go(state.authenticated ? 'profile' : 'login');
+    return;
+  }
+
+  if (!live) {
+    state.applications ??= [];
+    if (state.applications.some(row => row.slotId === slot.id && ['pending', 'confirmed'].includes(row.status))) {
+      toast(t('이미 같은 일정에 신청했어요.', '同じ日程に申し込み済みです。'));
+      return;
+    }
+    state.applications.unshift({ id: `demo-booking-${state.applications.length + 1}`, experienceId: draft.experienceId,
+      date: slotDay(slot), time: slot.starts_at.slice(11, 19), people: draft.people, status: 'pending',
+      slotId: slot.id, place: slot.meeting_place, placeJa: slot.meeting_place_ja });
+    go('applicationDone');
+    return;
+  }
+
+  const userId = liveUserId;
+  bookingSending = true;
+  render();
+  try {
+    const client = await getSupabase();
+    const { error } = await client.rpc('book_experience_slot', { p_slot_id: slot.id, p_people: draft.people });
+    if (error) throw error;
+    if (userId !== liveUserId) return;
+    resetApplicationList();
+    if (route === 'experienceApply' && bookingDraft === draft) go('applicationDone');
+  } catch (error) {
+    if (route !== 'experienceApply' || bookingDraft !== draft || userId !== liveUserId) return;
+    let message = t('신청하지 못했어요. 잠시 후 다시 시도해 주세요.', '申し込めませんでした。しばらくしてから再試行してください。');
+    if (error.code === '23505') message = t('이미 같은 일정에 신청했어요.', '同じ日程に申し込み済みです。');
+    if (error.message === 'SLOT_UNAVAILABLE') {
+      draft.slots = null;
+      draft.slotId = '';
+      message = t('이 시간은 마감됐어요. 다른 시간을 선택해 주세요.', 'この時間は受付を終了しました。別の時間を選んでください。');
+    }
+    toast(message);
+  } finally {
+    bookingSending = false;
+    if (route === 'experienceApply') render();
+  }
+}
+
+function applicationDone() {
+  return `<section class="screen narrow booking-screen"><h1>${t('예약 신청을 접수했어요', '予約を受け付けました')}</h1>
+    <p class="booking-feedback">${t('운영자가 일정을 확인한 뒤 확정해요. 신청·예약 내역에서 확인해 주세요.', '運営が日程を確認して予約を確定します。申請・予約履歴をご確認ください。')}</p>
+    <button class="primary wide" data-go="applications">${t('신청·예약 내역 보기', '申請・予約履歴を見る')}</button></section>`;
+}
+
+function bookingRow(id) {
+  return (live ? applicationRows : state.applications)?.find(row => row.id === id);
+}
+
+function currentPaymentBooking() {
+  if (!boardPreview || !paymentBookingId) return null;
+  const row = bookingRow(paymentBookingId);
+  return row?.slotId && row.status === 'confirmed' ? row : null;
+}
+
+function paymentDemo() {
+  const booking = currentPaymentBooking();
+  const experience = data.find(experience => experience.id === booking.experienceId);
+  return paymentPreview(booking, experience ? title(experience) : t('체험', '体験'), state.lang, paymentComplete);
+}
+
+async function cancelBooking(row) {
+  if (cancellingBooking || !row.slotId || !['pending', 'confirmed'].includes(row.status) || bookingHasStarted(row)) return;
+  if (!window.confirm(t('이 예약을 취소할까요?', 'この予約をキャンセルしますか？'))) return;
+  if (!live) {
+    row.status = 'cancelled';
+    render();
+    return;
+  }
+  const userId = liveUserId;
+  cancellingBooking = row.id;
+  render();
+  try {
+    const client = await getSupabase();
+    const { error } = await client.rpc('cancel_experience_booking', { p_application_id: row.id });
+    if (error) throw error;
+    if (userId === liveUserId) resetApplicationList();
+  } catch {
+    if (userId === liveUserId) toast(t('취소하지 못했어요. 내역을 새로고침한 뒤 확인해 주세요.', 'キャンセルできませんでした。履歴を更新して確認してください。'));
+  } finally {
+    cancellingBooking = null;
+    if (route === 'applications') render();
+  }
+}
+
+function bookingAction(button, pointerClick) {
+  const { bookingAction: action, value } = button.dataset;
+  const row = bookingRow(value);
+  switch (action) {
+    case 'month': {
+      const month = monthOffset(bookingDraft.month, Number(value));
+      if (month < monthOf(seoulDay())) return;
+      setBookingDraft(bookingDraft.experienceId, { month, people: bookingDraft.people });
+      render();
+      break;
+    }
+    case 'day':
+      if (bookingDraft.date !== value) bookingDraft.slotId = '';
+      bookingDraft.date = value;
+      render();
+      if (pointerClick) $('.booking-session-heading')?.scrollIntoView({ block: 'nearest' });
+      break;
+    case 'slot':
+      bookingDraft.slotId = value;
+      render();
+      break;
+    case 'retry':
+      bookingDraft.error = false;
+      render();
+      break;
+    case 'refreshHistory':
+      resetApplicationList();
+      render();
+      break;
+    case 'cancelBooking':
+      if (row) void cancelBooking(row);
+      break;
+    case 'pickAnother':
+      if (!row) return;
+      state.selected = row.experienceId;
+      setBookingDraft(state.selected);
+      go('experienceApply');
+      break;
+    case 'approveDemo': {
+      if (!boardPreview || row?.status !== 'pending') return;
+      const slot = demoSlots(row.experienceId, monthOf(row.date), state.applications).find(slot => slot.id === row.slotId);
+      row.status = slot?.remaining >= row.people ? 'confirmed' : 'declined';
+      render();
+      break;
+    }
+    case 'openPayment':
+      if (!boardPreview || !row?.slotId || row.status !== 'confirmed') return;
+      paymentBookingId = row.id;
+      paymentComplete = false;
+      go('paymentDemo');
+      break;
+    case 'pay':
+      if (!currentPaymentBooking() || route !== 'paymentDemo') return;
+      paymentComplete = true;
+      render();
+      break;
+  }
+}
+
+function applicationTicket(row) {
+  const experience = data.find(experience => experience.id === row.experienceId);
+  const labels = {
+    pending: row.slotId ? t('확정 대기', '確定待ち') : t('접수 완료', '受付済み'),
+    confirmed: row.slotId ? t('예약 확정', '予約確定') : t('확정', '確定'),
+    declined: t('확정 불가', '確定できませんでした'),
+    cancelled: t('취소', 'キャンセル済み'),
+  };
+  const place = state.lang === 'ja' ? row.placeJa || row.place : row.place;
+  const status = labels[row.status] ?? row.status;
+  const action = (name, label) => `<button class="secondary" data-booking-action="${name}" data-value="${esc(row.id)}"${cancellingBooking === row.id ? ' disabled' : ''}>${label}</button>`;
+  const actions = [];
+  if (row.slotId && ['pending', 'confirmed'].includes(row.status) && !bookingHasStarted(row)) {
+    actions.push(action('cancelBooking', t('취소하기', 'キャンセル')));
+  }
+  if (row.slotId && ['declined', 'cancelled'].includes(row.status)) {
+    actions.push(action('pickAnother', t('다른 일정 보기', '別の日程を見る')));
+  }
+  if (boardPreview && row.slotId && row.status === 'pending') actions.push(action('approveDemo', t('승인 시연', '承認を試す')));
+  if (boardPreview && row.slotId && row.status === 'confirmed') actions.push(action('openPayment', t('결제 데모 보기', '決済デモを見る')));
+  return `<article class="booking-ticket"><span class="booking-status ${Object.hasOwn(labels, row.status) ? row.status : ''}">${esc(status)}</span>
+    <h2>${experience ? title(experience) : t('체험', '体験')}</h2>
+    <p>${esc(formatBookingDay(row.date, state.lang))} · ${esc(row.time.slice(0, 5))} · ${esc(row.people)}${t('명', '名')}</p>
+    ${row.status === 'confirmed' && place ? `<p>${t('만남 장소', '集合場所')} ${esc(place)}</p>` : ''}
+    ${row.slotId ? '' : `<p>${t('희망 일정 신청', '希望日程での申請')}</p>`}
+    ${actions.length ? `<div class="booking-ticket-actions">${actions.join('')}</div>` : ''}</article>`;
+}
+
 function applications() {
   const rows = live ? applicationRows : state.applications;
   let content;
   if (live && applicationError) {
-    content = '<div class="panel" role="status">신청 내역을 불러오지 못했어요.</div><button class="secondary" data-action="retryApplications">다시 시도</button>';
+    content = `<p class="booking-feedback" role="status">${t('신청·예약 내역을 불러오지 못했어요.', '申請・予約履歴を読み込めませんでした。')}</p><button class="secondary" data-booking-action="refreshHistory">${t('다시 시도', '再試行')}</button>`;
   } else if (live && !rows) {
-    content = '<div class="panel" role="status">신청 내역을 불러오고 있어요.</div>';
+    content = `<p class="booking-feedback" role="status">${t('신청·예약 내역을 불러오고 있어요.', '申請・予約履歴を読み込んでいます。')}</p>`;
   } else if (rows?.length) {
-    content = rows.map(a => {
-      const experience = data.find(x => x.id === a.experienceId);
-      return `<article class="panel"><span class="status">${esc(a.status)}</span><h2>${experience ? title(experience) : '경험'}</h2><p>${esc(a.date)} · ${esc(a.time)} · ${esc(a.people)}명</p></article>`;
-    }).join('');
+    content = `${live ? `<button class="secondary" data-booking-action="refreshHistory">${t('내역 새로고침', '履歴を更新')}</button>` : ''}${rows.map(applicationTicket).join('')}`;
   } else {
-    content = '<div class="panel"><p>아직 신청한 경험이 없어요.</p><button class="secondary" data-go="discover">경험 둘러보기</button></div>';
+    content = `<p class="booking-feedback">${t('아직 신청한 체험이 없어요.', 'まだ体験を申し込んでいません。')}</p><button class="secondary" data-go="discover">${t('체험 둘러보기', '体験を探す')}</button>`;
   }
-  return `<section class="screen narrow">${backButton()}<h1>경험 신청 내역</h1>${content}</section>`;
+  return `<section class="screen narrow booking-screen">${backButton()}<h1>${t('신청·예약 내역', '申請・予約履歴')}</h1><div class="booking-history">${content}</div></section>`;
 }
+
+if (live) void restoreAccount();
+else render();
