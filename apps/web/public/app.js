@@ -482,6 +482,34 @@ const hobbyAxisById = id => hobbyAxes.find(h => h.id === id) || null;
 const hobbyLabel = axis => axis.label[state.lang === 'ja' ? 1 : 0];
 const hobbyHint = axis => axis.hint[state.lang === 'ja' ? 1 : 0];
 
+// The order and colors of the covers in the Seoul collection.
+const experienceCovers = {
+  pottery: 'cobalt',
+  beads: 'yellow',
+  key: 'red',
+  market: 'ink',
+  pc: 'gray',
+  meal: 'orange',
+  noodle: 'cobalt',
+  bakery: 'yellow',
+};
+const featuredExperiences = Object.keys(experienceCovers)
+  .map(id => data.find(x => x.id === id))
+  .filter(Boolean);
+featuredExperiences.push(...data.filter(x => !Object.hasOwn(experienceCovers, x.id)));
+
+function experiencePhoto(id, className, label, { eager = false, badges = '' } = {}) {
+  const hasPhoto = Object.hasOwn(experienceCovers, id);
+  return `<div class="wire-media photo-frame ${className}">
+    ${hasPhoto ? `<img src="assets/photos/${id}.webp" alt="${esc(label)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">` : ''}
+    ${badges}
+  </div>`;
+}
+
+function avatar(name, photo, extra = '') {
+  return `<span class="avatar ${extra}" aria-hidden="true">${photo ? `<img src="assets/avatars/${photo}.webp" alt="" decoding="async">` : esc(name.slice(0, 1))}</span>`;
+}
+
 function sortExperiences(list) {
   const axis = hobbyAxisById(state.hobby);
   if (!axis) return list;
@@ -585,10 +613,6 @@ function saveButton(id) {
   return `<button class="save ${isSaved ? 'saved' : ''}" data-save="${id}" aria-label="${isSaved ? t('저장 취소', '保存を解除') : t('경험 저장', '体験を保存')}" aria-pressed="${isSaved}">${icon('saved')}</button>`;
 }
 
-function card(x) {
-  return `<article class="experience-card"><button class="card-open" data-item="${x.id}"><div class="card-art wire-media" role="img" aria-label="${esc(title(x))} ${t('이미지 영역', '画像エリア')}"><span>${esc(x.type)}</span></div><div class="type-label">${areaOf(x)} · ${durationOf(x)}</div><h3>${title(x)}</h3><div class="card-meta"><span>${formatWon(x.price)}</span><span>·</span><span>${includedOf(x)}</span><span>·</span><span>${seatBadgeText(x.seatsLeft, x.capacity)}</span></div></button>${saveButton(x.id)}</article>`;
-}
-
 function onboardingSheet() {
   return `<div class="onboarding-backdrop" data-action="closeOnboardingBackdrop">
     <div class="onboarding-sheet" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
@@ -624,19 +648,18 @@ function onboardingSheet() {
 
 function detail() {
   const x = item();
-  return `<section class="screen">
-    ${backButton()}
-    <div class="detail-hero wire-media" role="img" aria-label="${esc(title(x))} ${t('대표 이미지 영역', '代表画像エリア')}">
-      <div class="media-badges">
+  return `<section class="screen detail-screen">
+    <div class="detail-toolbar">${backButton()}${saveButton(x.id)}</div>
+    ${experiencePhoto(x.id, 'detail-hero', title(x), {
+      eager: true,
+      badges: `<div class="media-badges">
         <span class="seat-badge">${seatBadgeText(x.seatsLeft, x.capacity)}</span>
         <span class="lang-badge">${esc(x.language)}</span>
-      </div>
-      <span>${esc(x.type)} · ${areaOf(x)}</span>
-    </div>
+      </div>`,
+    })}
     <div class="type-label">${areaOf(x)} · ${durationOf(x)}</div>
     <div class="detail-heading">
       <h1>${title(x)}</h1>
-      <button class="secondary detail-save ${state.saved.includes(x.id) ? 'saved' : ''}" data-save="${x.id}" aria-label="${state.saved.includes(x.id) ? t('저장 취소', '保存を解除') : t('경험 저장', '体験を保存')}" aria-pressed="${state.saved.includes(x.id)}">${icon('saved')}</button>
     </div>
     <p class="muted" style="margin-top:10px">${desc(x)}</p>
     <div class="tags">
@@ -713,24 +736,24 @@ let selectedChat = 'current';
 const sampleRooms = [
   {
     id: 'pc',
+    avatar: 'seoyeon',
     name: ['서연 호스트', 'ソヨン ホスト'],
     title: ['PC방 팀 게임 · 13:30 회차', 'PCバンでチーム戦 · 13:30回'],
     message: ['홍대입구역 3번 출구 앞에서 만나요!', '弘大入口駅3番出口の前で待ち合わせましょう！'],
-    color: 'mint',
   },
   {
     id: 'pottery',
+    avatar: 'mina',
     name: ['민아 호스트', 'ミナ ホスト'],
     title: ['성수 도자기 컵 · 14:00 회차', '聖水 陶芸カップ作り · 14:00回'],
     message: ['공방 앞치마는 모두 준비해 두었어요.', '工房のエプロンはすべてご用意しています。'],
-    color: 'lilac',
   },
   {
     id: 'market',
+    avatar: 'hana',
     name: ['하나 호스트', 'ハナ ホスト'],
     title: ['망원시장 간식 · 14:30 회차', '望遠市場食べ歩き · 14:30回'],
     message: ['추천 간식 2종 외에 알레르기 있으시면 알려주세요.', 'おすすめ2種のほか、アレルギーがあれば教えてください。'],
-    color: 'yellow',
   },
 ];
 
@@ -741,14 +764,14 @@ function chats() {
     ${intro('CHAT', t('채팅', 'チャット'), t('예약이 확정된 호스트와 집합 안내를 나눠요.', '予約が確定したホストと集合案内をやり取りできます。'))}
     ${
       canChat()
-        ? `<button class="chat-room" data-chat-room="current"><span class="avatar">${esc(partner().slice(0, 1))}</span><span class="chat-room-copy"><strong>${esc(title(a))}</strong><small>${esc(partner())} · ${states()[state.status]}</small><small>${esc(state.messages.length ? state.messages[state.messages.length - 1] : t('대화를 열고 집합 장소와 이용 안내를 확인해요.', 'チャットを開いて集合場所と案内を確認しましょう。'))}</small></span></button>`
+        ? `<button class="chat-room" data-chat-room="current">${avatar(partner(), state.role === 'jp' ? 'seoyeon' : 'mio')}<span class="chat-room-copy"><strong>${esc(title(a))}</strong><small>${esc(partner())} · ${states()[state.status]}</small><small>${esc(state.messages.length ? state.messages[state.messages.length - 1] : t('대화를 열고 집합 장소와 이용 안내를 확인해요.', 'チャットを開いて集合場所と案内を確認しましょう。'))}</small></span></button>`
         : `<div class="chat-empty">${icon('chats')}<h2>${t('아직 대화방이 없어요', 'まだチャットルームがありません')}</h2><p>${t('체험 예약이 확정되면 호스트와의 안내 대화방이 열려요. 신청 중인 예약은 마이에서 확인할 수 있어요.', '体験予約が確定するとホストとの案内チャットが開きます。申請中の予約はマイページで確認できます。')}</p><button class="primary" data-go="applications">${t('신청·예약 내역 보기', '申請・予約履歴を見る')}</button></div>`
     }
     <div class="sample-rooms">
       ${sampleRooms
         .map(
           r =>
-            `<button class="chat-room ${r.color}" data-chat-room="${r.id}"><span class="avatar">${esc(r.name[langIdx][0])}</span><span class="chat-room-copy"><strong>${esc(r.title[langIdx])}</strong><small>${esc(r.name[langIdx])}</small><small>${esc(r.message[langIdx])}</small></span></button>`
+            `<button class="chat-room" data-chat-room="${r.id}">${avatar(r.name[langIdx], r.avatar)}<span class="chat-room-copy"><strong>${esc(r.title[langIdx])}</strong><small>${esc(r.name[langIdx])}</small><small>${esc(r.message[langIdx])}</small></span></button>`
         )
         .join('')}
     </div>
@@ -764,6 +787,7 @@ function chat() {
   return `<section class="conversation">
     <header class="conversation-head">
       <button data-go="chats" aria-label="${t('채팅 목록', 'チャット一覧')}">${icon('back')}</button>
+      ${avatar(who, room?.avatar ?? (state.role === 'jp' ? 'seoyeon' : 'mio'), 'conversation-avatar')}
       <div>
         <h1>${esc(who)}</h1>
         <small>${room ? esc(room.title[langIdx]) : esc(title(data.find(x => x.id === (state.activity || state.selected)) || data[0]))}</small>
@@ -814,25 +838,37 @@ function memory() {
 }
 
 function saved() {
-  return `<section class="screen">
+  const savedItems = data.filter(x => state.saved.includes(x.id));
+  return `<section class="screen archive-screen">
     ${backButton()}
-    ${intro('SAVED', t('스크랩한 체험', '保存した体験'), t('관심 있는 서울 일상 체험을 모아두었어요.', '気になるソウルの日常体験をまとめて確認できます。'))}
-    ${
-      state.saved.length
-        ? `<div class="cards">${data.filter(x => state.saved.includes(x.id)).map(card).join('')}</div>`
-        : `<div class="panel empty"><div class="large-icon">${icon('saved')}</div><h2>${t('저장한 체험이 아직 없어요', '保存した体験はまだありません')}</h2><p>${t('홈에서 마음에 드는 체험을 스크랩해 보세요.', 'ホームで気になる体験を保存してみてください。')}</p><button class="primary" data-go="discover">${t('홈에서 체험 둘러보기', 'ホームで体験を探す')}</button></div>`
-    }
+    ${intro('YOUR LIBRARY', t('꺼내 보고 싶은 서울.', 'また開きたいソウル。'), t('저장한 체험을 나만의 폴더에 모았어요.', '保存した体験を自分のフォルダに。'))}
+    <div class="archive-folder">
+      <div class="archive-tab">${t(`저장한 체험 ${savedItems.length}개`, `保存した体験 ${savedItems.length}件`)}</div>
+      ${savedItems.length
+        ? `<div class="archive-stack">${savedItems.map((x, i) => `<article class="archive-item" style="--archive-order:${i}">
+          <button class="archive-open" data-item="${x.id}">
+            ${experiencePhoto(x.id, 'archive-photo', '')}
+            <span class="archive-copy"><small>${areaOf(x)} · ${formatWon(x.price)}</small><strong>${title(x)}</strong></span>
+          </button>
+          ${saveButton(x.id)}
+        </article>`).join('')}</div>`
+        : `<div class="archive-empty"><span aria-hidden="true">✳</span><h2>${t('아직 비어 있는 폴더', 'まだ空のフォルダ')}</h2><p>${t('마음에 드는 서울의 체험을 저장해 보세요.', '気になるソウルの体験を保存しよう。')}</p></div>`}
+    </div>
+    <button class="secondary wide" data-go="discover">${t('체험 둘러보기', '体験を探す')}</button>
   </section>`;
 }
 
 function my() {
   const activeAxis = hobbyAxisById(state.hobby);
   return `<section class="screen narrow">
+    <div class="my-header">
     ${intro(
       'MY · YOUR FIRST STEPS',
       t('안녕하세요,<br>' + esc(state.profile ? state.nickname : '새로운 여행자') + ' 님.', 'こんにちは、<br>' + esc(state.profile ? state.nickname : '旅人') + 'さん。'),
       t('당신의 속도로, 당신만의 서울을 만나세요.', '自分のペースで、自分だけのソウルに出会おう。')
     )}
+    ${avatar(state.profile ? state.nickname : t('여행자', '旅人'), boardPreview ? 'mio' : '', 'my-avatar')}
+    </div>
     <div class="panel">
       <div class="plan-row"><span>${t('참여자', '参加者')}</span><strong>${state.role === 'jp' ? t('일본인 여행자', '日本人旅行者') : t('한국인 참여자', '韓国人参加者')}</strong></div>
       <div class="plan-row"><span>${t('프로필', 'プロフィール')}</span><strong>${state.profile ? (live ? t('프로필 설정됨', '設定済み') : t('데모 프로필 설정됨', 'デモ設定済み')) : t('둘러보는 중', '閲覧中')}</strong></div>
@@ -1198,16 +1234,9 @@ function verify() {
       <button class="secondary" data-go="login">${t('이메일 수정', 'アドレスを変更')}</button></div></section>`;
 }
 
-function homeCard(x) {
-  return `<article class="home-experience">
+function homeCard(x, index) {
+  return `<article class="home-experience cover-${experienceCovers[x.id] ?? 'gray'}">
     <button class="home-card-open" data-item="${x.id}">
-      <div class="wire-media home-image" role="img" aria-label="${esc(title(x))} ${t('이미지 영역', '画像エリア')}">
-        <div class="media-badges">
-          <span class="seat-badge">${seatBadgeText(x.seatsLeft, x.capacity)}</span>
-          <span class="duration-badge">${durationOf(x)}</span>
-        </div>
-        <span class="image-caption">${esc(x.type)}</span>
-      </div>
       <div class="home-card-copy">
         <div class="card-top-meta">
           <span class="small">${t(x.category === 'food' ? '먹기' : x.category === 'make' ? '만들기' : '놀기', x.category === 'food' ? '食べる' : x.category === 'make' ? '作る' : '遊ぶ')} · ${areaOf(x)}</span>
@@ -1218,34 +1247,31 @@ function homeCard(x) {
         <div class="card-included">${t('포함', '含む')}: ${includedOf(x)}</div>
         <div class="card-price-row">
           <strong class="card-price">${formatWon(x.price)}<small>${t(' / 1인', ' / 1名')}</small></strong>
-          <span class="card-seat-inline">${seatBadgeText(x.seatsLeft, x.capacity)}</span>
+          <span class="card-seat-inline">${durationOf(x)} · ${seatBadgeText(x.seatsLeft, x.capacity)}</span>
         </div>
       </div>
+      ${experiencePhoto(x.id, 'home-image', '', { eager: index === 0 })}
     </button>
     ${saveButton(x.id)}
   </article>`;
 }
 
 function discover() {
-  const filtered = data.filter(x => state.category === 'all' || x.category === state.category);
+  const filtered = featuredExperiences.filter(x => state.category === 'all' || x.category === state.category);
   const list = sortExperiences(filtered);
   const activeAxis = hobbyAxisById(state.hobby);
   const sortBadgeLabel = activeAxis
     ? t(`${hobbyLabel(activeAxis)} 순 정렬`, `${hobbyLabel(activeAxis)} 順`)
     : t('취향별 맞춤 정렬 설정하기', '好みに合わせて並び替え');
 
-  return `<section class="screen">
-    <div class="screen-title-row"><h1>${t('서울에서 함께', 'ソウルで一緒に')}</h1></div>
-    <p class="muted" style="margin:8px 0 12px">${t('한국인 진행자와 소규모로 즐기는 8가지 서울 일상 체험.', '韓国人ホストと少人数で楽しむ、8つのソウル日常体験。')}</p>
+  return `<section class="screen discover-screen">
+    <div class="screen-title-row"><h1>${t('오늘, 서울의<br>어떤 장면을 만날까요?', '今日、ソウルの<br>どんな場面に出会う？')}</h1></div>
+    <p class="discover-lede">${t('평범한 일상을 특별한 한 장으로.', 'いつもの日常を、特別な一枚に。')}</p>
     <div class="sort-badge-row">
       <button type="button" class="sort-badge ${activeAxis ? 'has-hobby' : ''}" data-action="openOnboarding" aria-label="${t('취향 정렬 변경', '好みの並び替えを変更')}">
         <span class="sort-badge-main">${icon('sliders')}<span>${esc(sortBadgeLabel)}</span></span>
         ${activeAxis ? `<span class="sort-badge-change">${t('변경', '変更')}</span>` : ''}
       </button>
-    </div>
-    <div class="section-title" style="margin-top:12px;margin-bottom:8px">
-      <h2>${t('서울에 이런 경험도 있어요', 'ソウルには、こんな体験も。')}</h2>
-      <small class="muted">${list.length}${t('개 체험', '件')}</small>
     </div>
     <div class="chips" role="group" aria-label="${t('체험 카테고리', '体験カテゴリー')}">
       ${[
@@ -1260,32 +1286,63 @@ function discover() {
         )
         .join('')}
     </div>
-    <div class="home-carousel" tabindex="0" role="region" aria-label="${t('옆으로 넘겨보는 서울 체험', '横にスワイプして見るソウル体験')}">
+    <div class="home-carousel editorial-rail" tabindex="0" role="region" aria-label="${t('옆으로 넘겨보는 서울 체험', '横にスワイプして見るソウル体験')}">
       ${list.map(homeCard).join('')}
     </div>
-    <div class="carousel-controls">
-      <span class="small muted">${t('옆으로 넘겨서 발견해요', '横にスワイプして見つけよう')}</span>
-      <div>
-        <button class="secondary" data-action="carouselPrev" aria-label="${t('이전 경험', '前の体験')}">${t('이전', '前へ')}</button>
-        <button class="secondary" data-action="carouselNext" aria-label="${t('다음 경험', '次の体験')}">${t('다음', '次へ')}</button>
-      </div>
+    <div class="editorial-pagination" role="group" aria-label="${t('체험 카드 선택', '体験カードの選択')}">
+      ${list.map((x, index) => `<button type="button" class="editorial-dot" data-carousel-index="${index}" aria-label="${esc(title(x))}"></button>`).join('')}
     </div>
     <section class="home-personal">
       <div class="section-title">
-        <h2>${t('인기 피드', '人気フィード')}</h2>
+        <h2>${t('함께한 순간', '一緒に過ごした時間')}</h2>
         <button class="inline-link" data-action="openCommunityFeed">${t('모두 보기', 'すべて見る')}</button>
       </div>
-      <p class="small muted">${t('함께 체험했던 순간을 둘러보세요.', '一緒に体験したみんなの思い出を見てみよう。')}</p>
-      ${outingPosts().slice(0, 4).map(outingCard).join('')}
+      <div class="feed-gallery">${outingPosts().slice(0, 4).map(outingCard).join('')}</div>
     </section>
     <div class="notice">${t('모든 체험은 한국인 진행자 1명과 유료 정원 최대 4명의 소규모 예약제로 운영됩니다. 예약 확정 후 집합 장소와 이용 방법을 일본어·한국어로 안내해요.', 'すべての体験は韓国人ホスト1名＋最大4名の少人数予約制です。予約確定後、集合場所と利用方法を日本語・韓国語でご案内します。')}</div>
   </section>`;
+}
+
+let featuredExperienceId;
+
+function scrollToCover(rail, cover, behavior = 'instant') {
+  rail.scrollTo({
+    left: cover.offsetLeft - (rail.clientWidth - cover.offsetWidth) / 2,
+    behavior,
+  });
+}
+
+function setupExperienceCarousel() {
+  const rail = $('.editorial-rail');
+  const covers = [...rail.querySelectorAll('.home-experience')];
+  const dots = [...document.querySelectorAll('.editorial-dot')];
+  if (!covers.length) return;
+  const coverId = cover => cover.firstElementChild.dataset.item;
+  const selected = covers.find(cover => coverId(cover) === featuredExperienceId) || covers[0];
+  let frame;
+  const updatePagination = () => {
+    frame = null;
+    if (!rail.isConnected) return;
+    const center = rail.scrollLeft + rail.clientWidth / 2;
+    const distance = cover => Math.abs(cover.offsetLeft + cover.offsetWidth / 2 - center);
+    const nearest = covers.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+    featuredExperienceId = coverId(nearest);
+    const current = covers.indexOf(nearest);
+    dots.forEach((dot, index) => dot.setAttribute('aria-current', String(index === current)));
+  };
+  scrollToCover(rail, selected);
+  updatePagination();
+  rail.addEventListener('scroll', () => {
+    frame ??= requestAnimationFrame(updatePagination);
+  }, { passive: true });
 }
 
 function outingPosts() {
   const posts = [
     {
       name: 'Sora',
+      avatar: 'sora',
+      experienceId: 'market',
       activity: ['망원시장 간식 산책', '望遠市場でおやつ食べ歩き'],
       date: '2026-11-22',
       body: [
@@ -1296,6 +1353,8 @@ function outingPosts() {
     },
     {
       name: 'Mina',
+      avatar: 'mina',
+      experienceId: 'key',
       activity: ['동대문 키링 만들기', '東大門キーリング作り'],
       date: '2026-11-21',
       body: [
@@ -1306,6 +1365,8 @@ function outingPosts() {
     },
     {
       name: 'Yuki',
+      avatar: 'yuki',
+      experienceId: 'pc',
       activity: ['홍대 PC방 팀 게임 & 라면', '弘大PCバンでチーム戦＆ラーメン'],
       date: '2026-11-20',
       body: [
@@ -1316,6 +1377,8 @@ function outingPosts() {
     },
     {
       name: 'Ren',
+      avatar: 'ren',
+      experienceId: 'pottery',
       activity: ['성수 도자기 컵 공방', '聖水 陶芸カップ作り'],
       date: '2026-11-19',
       body: [
@@ -1326,6 +1389,8 @@ function outingPosts() {
     },
     {
       name: 'Hana',
+      avatar: 'hana',
+      experienceId: 'meal',
       activity: ['망원 동네 백반집 한 끼', '望遠の街の定食屋ランチ'],
       date: '2026-11-18',
       body: [
@@ -1337,19 +1402,19 @@ function outingPosts() {
   ];
   const langIdx = state.lang === 'ja' ? 1 : 0;
   const localized = posts.map(p => ({
-    name: p.name,
+    ...p,
     activity: p.activity[langIdx],
-    date: p.date,
     body: p.body[langIdx],
     tag: p.tag[langIdx],
   }));
   return state.record
     ? [
         {
-          name: esc(state.nickname || 'Mio'),
+          name: state.nickname || 'Mio',
+          experienceId: state.record.activity,
           activity: title(data.find(x => x.id === state.record.activity) || item()),
           date: state.record.date,
-          body: esc(state.record.review || t('함께 나눈 순간을 기록했어요.', '一緒に過ごした瞬間を記録しました。')),
+          body: state.record.review || t('함께 나눈 순간을 기록했어요.', '一緒に過ごした瞬間を記録しました。'),
           tag: t('나의 기록', '自分の記録'),
         },
         ...localized,
@@ -1358,7 +1423,19 @@ function outingPosts() {
 }
 
 function outingCard(post, index) {
-  return `<article class="panel outing-card"><a class="feed-open" href="#feedDetail" data-feed="${index}" aria-label="${esc(post.activity)} ${t('게시물 읽기', '記事を読む')}"><div class="wire-media outing-image"><span>${t('함께한 순간 이미지', '体験の思い出画像')}</span></div><div class="section-title"><strong>${esc(post.name)}</strong><small class="muted">${esc(post.date)} · ${esc(post.tag)}</small></div><h3>${esc(post.activity)}</h3><p>${esc(post.body)}</p><div class="small muted" style="margin-top:10px">${icon('together')} ${t('소규모 로컬 체험 후기', '少人数ローカル体験レポート')}</div></a></article>`;
+  return `<article class="panel outing-card">
+    <a class="feed-open" href="#feedDetail" data-feed="${index}" aria-label="${esc(post.activity)} ${t('게시물 읽기', '記事を読む')}">
+      ${experiencePhoto(post.experienceId, 'outing-image', '')}
+      <div class="feed-card-copy">
+        <div class="feed-author-row">
+          ${avatar(post.name, post.avatar)}
+          <div><strong>${esc(post.name)}</strong><small>${esc(post.date)} · ${esc(post.tag)}</small></div>
+        </div>
+        <h3>${esc(post.activity)}</h3>
+        <p>${esc(post.body)}</p>
+      </div>
+    </a>
+  </article>`;
 }
 
 function community() {
@@ -1400,7 +1477,7 @@ function community() {
     </div>
     ${
       communityTab === 'feed'
-        ? `<div class="section-title"><h2>${t('같이 체험한 피드', '体験フィード')}</h2><span class="small muted">${t('체험 후기 예시', '体験レポート例')}</span></div>${outingPosts().map(outingCard).join('')}`
+        ? `<div class="section-title"><h2>${t('같이 체험한 피드', '体験フィード')}</h2></div><div class="feed-gallery">${outingPosts().map(outingCard).join('')}</div>`
         : `<div class="section-title"><h2>${t('최근 질문', '最近の質問')}</h2></div>${questions
             .map(
               q =>
@@ -1430,8 +1507,8 @@ function feedDetail() {
     ${backButton()}
     <p class="eyebrow">${t('함께 체험했던 순간', '一緒に体験した瞬間')}</p>
     <h1>${esc(post.activity)}</h1>
-    <p class="muted">${esc(post.name)} · ${esc(post.date)}</p>
-    <div class="wire-media feed-cover" role="img" aria-label="${t('게시물 대표 이미지 영역', '記事の代表画像エリア')}">${t('함께한 순간 이미지', '体験の思い出画像')}</div>
+    <div class="feed-author-row">${avatar(post.name, post.avatar)}<p class="muted">${esc(post.name)} · ${esc(post.date)}</p></div>
+    ${experiencePhoto(post.experienceId, 'feed-cover', post.activity, { eager: true })}
     <div class="feed-prose">
       <p>${esc(post.body)}</p>
       <h2>${t('함께 발견한 것들', '一緒に見つけたこと')}</h2>
@@ -1629,7 +1706,7 @@ function applicationDone() {
           </div>`
         : ''
     }
-    <div class="actions" style="flex-direction:column">
+    <div class="actions application-done-actions">
       <button class="primary wide" data-go="applications">${t('신청·예약 내역 보기', '申請・予約履歴を見る')}</button>
       <button class="secondary wide" data-go="discover">${t('다른 체험 둘러보기', 'ほかの体験を探す')}</button>
     </div>
@@ -1821,7 +1898,8 @@ function render() {
   if (renderedRoute === 'applications' && route !== 'applications') resetApplicationList();
   const keepCalendarPosition = renderedRoute === route && route === 'experienceApply';
   const focused = keepCalendarPosition ? document.activeElement?.id : null;
-  const scrollTop = keepCalendarPosition ? $('.shell')?.scrollTop : 0;
+  const keepScroll = renderedRoute === route && ['experienceApply', 'discover', 'saved'].includes(route);
+  const scrollTop = keepScroll ? $('.shell')?.scrollTop : 0;
   const content = accountView() ?? views[route]();
   renderedRoute = route;
   document.documentElement.lang = state.lang;
@@ -1842,6 +1920,7 @@ function render() {
   if (scrollTop) $('.shell').scrollTop = scrollTop;
   $('#app').classList.toggle('in-conversation', route === 'chat' && (selectedChat !== 'current' || canChat()));
   $('#app').classList.toggle('in-checkout', route === 'paymentDemo');
+  $('#app').classList.toggle('in-experience-detail', route === 'detail');
   $('#app').classList.toggle('has-onboarding', showOnboarding);
 
   if (route === 'chat') {
@@ -1854,6 +1933,7 @@ function render() {
   if (showOnboarding) {
     $('#app').insertAdjacentHTML('beforeend', onboardingSheet());
   }
+  if (route === 'discover') setupExperienceCarousel();
   save();
 }
 
@@ -1898,11 +1978,13 @@ document.addEventListener('click', e => {
   }
   if (b.dataset.hobby) {
     state.hobby = b.dataset.hobby;
+    featuredExperienceId = null;
     save();
     render();
     return;
   }
   if (b.dataset.feed !== undefined) {
+    e.preventDefault();
     state.selectedFeed = Number(b.dataset.feed);
     go('feedDetail');
     return;
@@ -1917,16 +1999,39 @@ document.addEventListener('click', e => {
     go(b.dataset.go);
     return;
   }
+  if (b.dataset.carouselIndex !== undefined) {
+    const rail = $('.editorial-rail');
+    const cover = rail?.children[Number(b.dataset.carouselIndex)];
+    if (cover) scrollToCover(rail, cover, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+    return;
+  }
   if (b.dataset.item) {
-    state.selected = b.dataset.item;
-    go('detail');
+    const open = () => {
+      state.selected = b.dataset.item;
+      go('detail');
+    };
+    const cover = b.closest('.home-experience');
+    if (cover) featuredExperienceId = b.dataset.item;
+    if (cover && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cover.classList.add('opening-cover');
+      document.startViewTransition(open);
+    } else {
+      open();
+    }
     return;
   }
   if (b.dataset.save) {
     const id = b.dataset.save;
-    state.saved = state.saved.includes(id) ? state.saved.filter(x => x !== id) : [...state.saved, id];
-    save();
-    render();
+    const willSave = !state.saved.includes(id);
+    state.saved = willSave ? [...state.saved, id] : state.saved.filter(x => x !== id);
+    if (route === 'saved') {
+      render();
+    } else {
+      b.classList.toggle('saved', willSave);
+      b.setAttribute('aria-pressed', String(willSave));
+      b.setAttribute('aria-label', willSave ? t('저장 취소', '保存を解除') : t('경험 저장', '体験を保存'));
+      save();
+    }
     toast(t('저장 목록을 업데이트했어요.', '保存リストを更新しました。'));
     return;
   }
@@ -1936,7 +2041,9 @@ document.addEventListener('click', e => {
     return;
   }
   if (b.dataset.category) {
+    const changed = state.category !== b.dataset.category;
     state.category = b.dataset.category;
+    if (changed) featuredExperienceId = null;
     render();
     return;
   }
@@ -1972,25 +2079,7 @@ document.addEventListener('click', e => {
       onboardingOpen = false;
       save();
       render();
-      {
-        const rail = $('.home-carousel');
-        if (rail) rail.scrollTo({ left: 0, behavior: 'instant' });
-      }
       break;
-    case 'carouselPrev':
-    case 'carouselNext': {
-      const rail = $('.home-carousel');
-      if (rail) {
-        const cardEl = rail.querySelector('.home-experience');
-        if (cardEl) {
-          rail.scrollBy({
-            left: (cardEl.getBoundingClientRect().width + 16) * (b.dataset.action === 'carouselNext' ? 1 : -1),
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-          });
-        }
-      }
-      break;
-    }
     case 'openCommunityFeed':
       communityTab = 'feed';
       go('community');
