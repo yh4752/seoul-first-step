@@ -661,7 +661,7 @@ function onboardingSheet() {
         </div>
         <button type="button" class="onb-skip" data-action="skipOnboarding">${t('건너뛰기', 'スキップ')}</button>
       </div>
-      <h2 id="onboardingTitle" class="onb-title">${t('어떤 서울을 먼저 만나볼까요?', 'どんなソウルを体験したい？')}</h2>
+      <h2 id="onboardingTitle" class="onb-title">${t('어떤 서울을 먼저 만나볼까요?', 'ソウルで何を体験してみたい？')}</h2>
       <p class="onb-sub">${t('취향을 고르면 8개 로컬 체험을 딱 맞게 정렬해 드려요.', '好みを選ぶと、8つのローカル体験をおすすめ順に並び替えます。')}</p>
       <div class="onb-options" role="radiogroup" aria-label="${t('여행 취향 선택', '旅の好みを選択')}">
         ${hobbyAxes
