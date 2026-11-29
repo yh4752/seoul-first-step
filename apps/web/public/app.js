@@ -649,8 +649,15 @@ function progress(n) {
 }
 
 function plan() {
-  const x = item();
-  return `<div class="plan-row"><span>${t('체험', '体験')}</span><strong>${title(x)}</strong></div><div class="plan-row"><span>${t('예약 일정', '予約日時')}</span><strong>${esc(state.date)} · ${esc(state.time)}</strong></div><div class="plan-row"><span>${t('집합 장소', '集合場所')}</span><strong>${esc(placeOf(state.place))}</strong></div><div class="plan-row"><span>${t('1인 참가비', '1名参加費')}</span><strong>${formatWon(x.price)} (${includedOf(x)})</strong></div><div class="plan-row"><span>${t('정원 · 언어', '定員・言語')}</span><strong>${t('유료 최대 4명', '最大4名')} · ${esc(languageOf(x.language))}</strong></div>`;
+  const booking = state.lastApplication;
+  const x = (booking && data.find(d => d.id === booking.experienceId)) || item();
+  const planDate = booking?.date || state.date;
+  const planTime = (booking?.time || state.time).slice(0, 5);
+  const planPlace =
+    state.lang === 'ja'
+      ? booking?.placeJa || state.placeJa || placeOf(booking?.place || state.place)
+      : booking?.place || state.place;
+  return `<div class="plan-row"><span>${t('체험', '体験')}</span><strong>${title(x)}</strong></div><div class="plan-row"><span>${t('예약 일정', '予約日時')}</span><strong>${esc(planDate)} · ${esc(planTime)}</strong></div><div class="plan-row"><span>${t('집합 장소', '集合場所')}</span><strong>${esc(planPlace)}</strong></div><div class="plan-row"><span>${t('1인 참가비', '1名参加費')}</span><strong>${formatWon(x.price)} (${includedOf(x)})</strong></div><div class="plan-row"><span>${t('정원 · 언어', '定員・言語')}</span><strong>${t('유료 최대 4명', '最大4名')} · ${esc(languageOf(x.language))}</strong></div>`;
 }
 
 function saveButton(id) {
@@ -764,7 +771,7 @@ function profile() {
       ? `<label class="field"><span>${t('이름 (닉네임)', 'お名前（ニックネーム）')}</span><input name="nickname" value="${esc(state.nickname)}" maxlength="20" required placeholder="${t('이름을 입력해 주세요', 'お名前を入力してください')}"></label>`
       : step === 1
         ? `<label class="field"><span>${t('어떤 언어를 사용할까요?', 'どの言語を使いますか？')}</span><select name="language">${langOptions.map(([val, lbl]) => `<option value="${esc(val)}" ${val === state.language ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}</select></label>`
-        : `<label class="field"><span>${t('어떤 경험에 관심 있나요?', 'どの体験に興味がありますか？')}</span><select name="interest">${interestOptions.map(([val, lbl]) => `<option value="${esc(val)}" ${val === state.interest ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}</select></label><label class="check"><input type="checkbox" name="adult" required><span>${t('만 19세 이상 성인입니다', '成人（満19歳以上）です')}</span></label>`;
+        : `<label class="field"><span>${t('어떤 경험에 관심 있나요?', 'どの体験に興味がありますか？')}</span><select name="interest">${interestOptions.map(([val, lbl]) => `<option value="${esc(val)}" ${val === state.interest ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}</select></label><label class="check"><input type="checkbox" name="adult" required><span>${t('만 19세 이상 성인입니다', '19歳以上です')}</span></label>`;
   return `<section class="screen narrow">${backButton()}${progress(step + 1)}${intro(
     'PROFILE · ' + (step + 1) + ' / 3',
     step === 0
@@ -1762,15 +1769,24 @@ function applicationDone() {
   </section>`;
 }
 
-function bookingRow(id) {
-  return (live ? applicationRows : state.applications)?.find(row => row.id === id);
-}
+if (error.message === 'INVALID_PEOPLE' && draft.people >= 3) {
+      message = t(
+        '현재 이 회차는 한 번에 최대 2명까지 신청할 수 있어요. 3~4명은 나누어 신청해 주세요.',
+        '現在この回は1回あたり最大2名までお申し込みいただけます。3〜4名様は分けてお申し込みください。'
+      );
+    }
 
 function recordDemoBooking(selection, status) {
   const rows = state.applications ??= [];
   const booking = { ...selection, id: `demo-booking-${rows.length + 1}`, status };
   rows.unshift(booking);
   state.lastApplication = booking;
+  state.activity = selection.experienceId;
+  state.date = selection.date;
+  state.time = selection.time.slice(0, 5);
+  if (selection.place) state.place = selection.place;
+  if (selection.placeJa) state.placeJa = selection.placeJa;
+  if (status === 'confirmed') state.status = 'confirmed';
   return booking;
 }
 
