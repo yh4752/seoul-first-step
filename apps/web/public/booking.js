@@ -1,10 +1,12 @@
+import { demoBookingDays, demoExperiences, demoSessionCapacity } from './booking-demo-data.js';
+
 const seoul = 'Asia/Seoul';
 const dayFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: seoul, dateStyle: 'short' });
 const timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: seoul, hour: '2-digit', minute: '2-digit' });
 const isoDay = date => date.toISOString().slice(0, 10);
 const utcDay = date => new Date(date + 'T00:00:00Z');
 const localize = (lang, ko, ja) => (lang === 'ja' ? ja : ko);
-const formatWon = amount => `₩${Number(amount || 0).toLocaleString('en-US')}`;
+export const formatWon = amount => `₩${Number(amount || 0).toLocaleString('en-US')}`;
 const esc = value =>
   String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;',
@@ -42,97 +44,40 @@ export function bookingHasStarted(row) {
   return Date.parse(`${row.date}T${row.time}+09:00`) <= Date.now();
 }
 
-const OPERATIONAL_SCHEDULES = {
-  bakery: {
-    times: ['11:30', '15:00'],
-    durationMin: 60,
-    slotSeats: { '11:30': 2, '15:00': 4 },
-    place: ['망원역 2번 출구 앞', '望遠駅 2番出口前'],
-  },
-  noodle: {
-    times: ['11:30', '13:00', '17:30'],
-    durationMin: 60,
-    slotSeats: { '11:30': 3, '13:00': 2, '17:30': 4 },
-    place: ['종로3가역 4번 출구 앞', '鍾路3街駅 4番出口前'],
-  },
-  meal: {
-    times: ['12:00', '13:30', '18:00'],
-    durationMin: 60,
-    slotSeats: { '12:00': 2, '13:30': 4, '18:00': 3 },
-    place: ['합정역 8번 출구 앞', '合井駅 8番出口前'],
-  },
-  pc: {
-    times: ['11:30', '13:30', '15:30', '18:30'],
-    durationMin: 90,
-    slotSeats: { '11:30': 3, '13:30': 2, '15:30': 4, '18:30': 2 },
-    place: ['홍대입구역 3번 출구 앞', '弘大入口駅 3番出口前'],
-  },
-  market: {
-    times: ['11:30', '14:30', '17:30'],
-    durationMin: 90,
-    slotSeats: { '11:30': 3, '14:30': 2, '17:30': 4 },
-    place: ['망원시장 정문 입구', '望遠市場 正門入口'],
-  },
-  key: {
-    times: ['13:00', '16:00'],
-    durationMin: 90,
-    slotSeats: { '13:00': 2, '16:00': 4 },
-    place: ['동대문역 9번 출구 앞', '東大門駅 9番出口前'],
-  },
-  beads: {
-    times: ['13:30', '16:30'],
-    durationMin: 90,
-    slotSeats: { '13:30': 3, '16:30': 4 },
-    place: ['동대문역 9번 출구 앞', '東大門駅 9番出口前'],
-  },
-  pottery: {
-    times: ['14:00', '17:30'],
-    durationMin: 120,
-    slotSeats: { '14:00': 1, '17:30': 4 },
-    place: ['성수역 3번 출구 앞', '聖水駅 3番出口前'],
-  },
-};
-
-function addMinutesIso(day, hhmm, durationMin) {
-  const [h, m] = hhmm.split(':').map(Number);
-  const total = h * 60 + m + durationMin;
-  const endH = String(Math.floor(total / 60)).padStart(2, '0');
-  const endM = String(total % 60).padStart(2, '0');
-  return `${day}T${endH}:${endM}:00+09:00`;
+export function demoExtraTerms(experience, lang) {
+  return experience?.shipping
+    ? localize(lang, '추가 재료와 도자기 배송 비용은 발생 시 예약 전에 별도로 안내합니다.', '追加材料や陶器の配送に費用がかかる場合は、予約前に別途ご案内します。')
+    : localize(lang, '추가 주문이나 추가 재료 비용은 발생 시 예약 전에 별도로 안내합니다.', '追加注文や追加材料に費用がかかる場合は、予約前に別途ご案内します。');
 }
 
-export function demoSlots(experienceId, month, bookings = []) {
-  const config = OPERATIONAL_SCHEDULES[experienceId];
-  if (!config) return [];
+export function demoSlots(experienceId, month, bookings = [], now = Date.now()) {
+  if (!Object.hasOwn(demoExperiences, experienceId)) return [];
+  const { starts, duration, place: [meeting_place, meeting_place_ja] } = demoExperiences[experienceId];
+  const today = utcDay(seoulDay(now));
+  const end = utcDay(monthOffset(month, 1));
+  const last = new Date(today);
+  last.setUTCDate(last.getUTCDate() + demoBookingDays - 1);
+  const date = new Date(Math.max(+today, +utcDay(month)));
+  const slots = [];
 
-  const today = utcDay(seoulDay());
-  const [meeting_place, meeting_place_ja] = config.place;
-  // Generate realistic open dates across the current and next month
-  const offsets = [1, 2, 4, 6, 8, 11, 14, 17, 20, 24, 28, 32, 36, 41];
-  return offsets.flatMap((offset, dayIdx) => {
-    const date = new Date(today);
-    date.setUTCDate(date.getUTCDate() + offset);
+  for (; date < end && date <= last; date.setUTCDate(date.getUTCDate() + 1)) {
     const day = isoDay(date);
-    if (monthOf(day) !== month) return [];
-    return config.times.map((hhmm, slotIdx) => {
-      const id = `${experienceId}-${day}-${hhmm.replace(':', '')}`;
-      const baseSeats = config.slotSeats[hhmm] ?? 3;
-      // Vary one later day slot slightly while keeping first open day matching spec demo seats
-      const initialSeats = dayIdx === 0 ? baseSeats : (dayIdx + slotIdx) % 5 === 4 ? 0 : Math.min(4, Math.max(1, ((baseSeats + dayIdx) % 4) + 1));
-      const confirmed = bookings
-        .filter(row => row.slotId === id && row.status === 'confirmed')
-        .reduce((sum, row) => sum + Number(row.people || 0), 0);
-      return {
-        id,
-        meeting_place,
-        meeting_place_ja,
-        capacity: 4,
-        remaining: Math.max(0, initialSeats - confirmed),
-        starts_at: `${day}T${hhmm}:00+09:00`,
-        ends_at: addMinutesIso(day, hhmm, config.durationMin),
-      };
-    });
-  });
+    for (const time of starts) {
+      const starts_at = `${day}T${time}:00+09:00`;
+      const start = Date.parse(starts_at);
+      if (start <= now) continue;
+
+      const id = `${experienceId}-${day}-${time.replace(':', '')}`;
+      const confirmed = bookings.filter(row => row.slotId === id && row.status === 'confirmed')
+        .reduce((sum, row) => sum + row.people, 0);
+      slots.push({
+        id, starts_at, ends_at: new Date(start + duration * 60000).toISOString(),
+        meeting_place, meeting_place_ja, capacity: demoSessionCapacity,
+        remaining: Math.max(0, demoSessionCapacity - confirmed),
+      });
+    }
+  }
+  return slots;
 }
 
 function renderDays({ month, date, people, slots }, lang) {
@@ -176,6 +121,7 @@ export function bookingCalendar(draft, lang, accountStep, sending, experience) {
   const includedText = experience?.included ? experience.included[lang === 'ja' ? 1 : 0] : '';
 
   const submitLabel = {
+    checkout: tr('신청·결제로 계속', '申し込み・お支払いへ'),
     login: tr(`로그인하고 ${formatWon(totalPrice)} 예약 신청`, `ログインして ${formatWon(totalPrice)} で予約申込`),
     profile: tr(`프로필 설정하고 ${formatWon(totalPrice)} 예약 신청`, `プロフィール設定して ${formatWon(totalPrice)} で予約申込`),
     book: tr(`${formatWon(totalPrice)} 예약 신청하기`, `${formatWon(totalPrice)} で予約を申し込む`),
@@ -184,10 +130,10 @@ export function bookingCalendar(draft, lang, accountStep, sending, experience) {
   const times = sessions
     .map(slot => {
       const available = slot.remaining >= people;
-      const cap = slot.capacity || 4;
+      const remaining = slot.capacity ? `${slot.remaining}/${slot.capacity}` : slot.remaining;
       const detail = !slot.remaining
         ? tr('마감', '満席')
-        : tr(`잔여 ${slot.remaining}/${cap}자리`, `残り${slot.remaining}席`);
+        : tr(`잔여 ${remaining}자리`, `残り${slot.remaining}席`);
       return `<button type="button" id="booking-slot-${esc(slot.id)}" class="booking-time" data-booking-action="slot" data-value="${esc(slot.id)}"
         aria-pressed="${slotId === slot.id}"${available ? '' : ' disabled'}>
         <strong>${slotTime(slot.starts_at)}–${slotTime(slot.ends_at)}</strong><span>${detail}</span></button>`;
@@ -218,9 +164,9 @@ export function bookingCalendar(draft, lang, accountStep, sending, experience) {
         ? `<div class="booking-sessions">
       <div class="booking-session-heading">
         <h2>${esc(formatBookingDay(date, lang))}</h2>
-        <label for="booking-people">${tr('인원 (최대 4명)', '人数（最大4名）')}</label>
+        <label for="booking-people">${tr(`인원 (최대 ${demoSessionCapacity}명)`, `人数（最大${demoSessionCapacity}名）`)}</label>
         <select id="booking-people" name="people">
-          ${[1, 2, 3, 4]
+          ${Array.from({ length: demoSessionCapacity }, (_, index) => index + 1)
             .map(n => `<option value="${n}"${people === n ? ' selected' : ''}>${tr(`${n}명`, `${n}名`)}</option>`)
             .join('')}
         </select>
@@ -239,39 +185,37 @@ export function bookingCalendar(draft, lang, accountStep, sending, experience) {
         ? `<div class="panel apply-price-box" aria-live="polite">
       <div class="plan-row"><span>${tr('1인 참가비 × 인원', '1名参加費 × 人数')}</span><strong>${formatWon(unitPrice)} × ${people}${tr('명', '名')}</strong></div>
       ${includedText ? `<div class="plan-row"><span>${tr('기본 포함 항목', '含まれるもの')}</span><strong>${esc(includedText)}</strong></div>` : ''}
-      <div class="plan-row apply-total-row"><span>${tr('총 예상 결제액', '合計お支払い予定額')}</span><strong class="apply-total-price">${formatWon(totalPrice)}</strong></div>
+      <div class="plan-row apply-total-row"><span>${tr('참가비 합계', '参加費合計')}</span><strong class="apply-total-price">${formatWon(totalPrice)}</strong></div>
     </div>`
         : ''
     }
-    <p class="notice" style="margin:0">${tr('참가비에 한국인 진행자 동행과 기본 항목이 포함됩니다. 추가 주문·추가 재료·도자기 배송비는 별도 안내됩니다.', '参加費には韓国人ホストの同行と基本項目が含まれます。追加注文・追加材料・配送費は別途ご案内します。')}</p>
+    <p class="notice" style="margin:0">${esc(demoExtraTerms(experience, lang))}</p>
     <button id="booking-submit" class="primary wide" type="submit"${!selected || sending ? ' disabled' : ''}>${sending ? tr('신청 중…', '申請中…') : submitLabel}</button>
   </form>`;
 }
 
-export function paymentPreview(booking, experience, lang, complete) {
+export function paymentPreview(booking, experience, lang) {
   const tr = (ko, ja) => localize(lang, ko, ja);
-  const experienceTitle = experience?.title ? experience.title[lang === 'ja' ? 1 : 0] : tr('체험', '体験');
-  const unitPrice = experience?.price || booking.unitPrice || 29000;
-  const totalAmount = formatWon(unitPrice * Number(booking.people || 1));
-  const includedText = experience?.included ? experience.included[lang === 'ja' ? 1 : 0] : '';
+  const complete = booking.status === 'confirmed';
+  const unitPrice = formatWon(booking.unitPrice);
+  const total = formatWon(booking.totalPrice);
   return `<section class="screen narrow booking-screen">
-    <button class="back" data-go="applications">${tr('신청·예약 내역', '申請・予約履歴')}</button>
+    ${complete ? '' : `<button class="back" data-action="back">${tr('일정·인원 변경', '日程・人数を変更')}</button>`}
     <p class="booking-demo-label">${tr('결제 데모', '決済デモ')}</p>
-    <h1 aria-live="polite">${complete ? tr('모의 결제 완료', '模擬決済が完了しました') : tr('결제 금액 확인', 'お支払い金額の確認')}</h1>
-    <div class="booking-ticket"><span class="booking-status confirmed">${tr('예약 확정', '予約確定')}</span>
-      <h2>${esc(experienceTitle)}</h2>
-      <p>${esc(formatBookingDay(booking.date, lang))} · ${esc(booking.time.slice(0, 5))} · ${tr(`${booking.people}명`, `${booking.people}名`)}</p>
-      ${includedText ? `<p style="margin-top:4px">${tr('포함', '含む')}: ${esc(includedText)}</p>` : ''}
+    <h1 aria-live="polite">${complete ? tr('데모 예약이 완료됐어요', 'デモ予約が完了しました') : tr('예약 신청 및 결제', '予約申し込みとお支払い')}</h1>
+    <div class="booking-ticket">
+      ${complete ? `<span class="booking-status confirmed">${tr('데모 예약 확정', 'デモ予約確定')}</span>` : ''}
+      <h2>${esc(tr(...experience.title))}</h2>
+      <p>${esc(formatBookingDay(booking.date, lang))} · ${esc(booking.time.slice(0, 5))}–${esc(booking.endTime)} · ${tr(`${booking.people}명`, `${booking.people}名`)}</p>
+      <p class="booking-inclusions">${tr('참가비에 포함', '参加費に含まれるもの')} · ${tr('한국인 진행자와 함께하는 체험', '韓国人ホストと一緒に楽しむ体験')}, ${esc(tr(...experience.included))}</p>
     </div>
     <dl class="booking-costs">
-      <div><dt>${tr(`참가비 (${formatWon(unitPrice)} × ${booking.people}명)`, `参加費（${formatWon(unitPrice)} × ${booking.people}名）`)}</dt><dd>${esc(totalAmount)}</dd></div>
-      <div style="margin-top:6px"><dt>${tr('실제 청구 금액 (데모)', '実際の請求額（デモ）')}</dt><dd>₩0</dd></div>
+      <div><dt>${tr('1인 참가비', '1人あたりの参加費')}</dt><dd>${esc(unitPrice)} × ${booking.people}</dd></div>
+      <div><dt>${tr('참가비 합계', '参加費合計')}</dt><dd>${esc(total)}</dd></div>
+      <div><dt>${tr('실제 청구 금액', '実際の請求額')}</dt><dd>₩0</dd></div>
     </dl>
-    <p class="booking-feedback">${tr('참가비에 한국인 진행자 동행과 기본 항목이 포함됩니다. 추가 주문·추가 재료·도자기 배송비는 별도 안내됩니다.', '参加費には韓国人ホストの同行と基本項目が含まれます。追加注文・追加材料・配送費は別途ご案内します。')}</p>
-    ${
-      complete
-        ? `<button class="primary wide" data-go="applications">${tr('신청·예약 내역 보기', '申請・予約履歴を見る')}</button>`
-        : `<button class="primary wide" data-booking-action="pay">${tr(`${totalAmount} 모의 결제하기`, `${totalAmount} で模擬決済を試す`)}</button>`
-    }
+    <p class="booking-feedback">${complete ? tr('모의 결제를 완료했어요.', '模擬決済が完了しました。') : esc(demoExtraTerms(experience, lang))}</p>
+    ${complete ? `<button class="primary wide" data-go="applications">${tr('신청·예약 내역 보기', '申請・予約履歴を見る')}</button>`
+      : `<button class="primary wide" data-booking-action="pay">${tr('신청 및 모의 결제하기', '申し込んで模擬決済する')}</button>`}
   </section>`;
 }

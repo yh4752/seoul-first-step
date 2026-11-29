@@ -91,6 +91,7 @@
 }
 .booking-ticket h2 { margin: 6px 0 4px; font-size: 17px; }
 .booking-ticket p { margin: 0; color: var(--booking-muted); }
+.booking-ticket .booking-inclusions { margin-top: 8px; }
 .booking-status { display: inline-block; font-size: 12px; font-weight: 700; }
 .booking-status.pending { color: var(--booking-blue); }
 .booking-status.confirmed { color: #276046; }
@@ -100,3 +101,6 @@
 .booking-costs { margin: 16px 0 0; padding: 12px; background: var(--booking-pale); border-radius: 10px; }
 .booking-costs div { display: flex; justify-content: space-between; gap: 8px; }
 .booking-costs dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+#app.in-checkout .mobile-nav { display: none !important; }
+#app.in-checkout .page-top { margin-bottom: 12px; }
+#app.in-checkout .content-wrap { padding-bottom: 50px; }

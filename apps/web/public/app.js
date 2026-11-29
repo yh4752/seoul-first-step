@@ -1,14 +1,18 @@
 import { getSupabase, supabaseEnabled } from './supabase-client.js';
+import { demoExperiences, demoSessionCapacity } from './booking-demo-data.js';
 import {
   bookingCalendar,
   bookingHasStarted,
+  demoExtraTerms,
   demoSlots,
   formatBookingDay,
+  formatWon,
   monthOf,
   monthOffset,
   paymentPreview,
   seoulDay,
   slotDay,
+  slotTime,
 } from './booking.js';
 
 const $ = s => document.querySelector(s);
@@ -201,7 +205,6 @@ const save = () => {
 };
 
 const t = (ko, ja) => (state.lang === 'ja' ? ja : ko);
-const formatWon = amount => `₩${Number(amount || 0).toLocaleString('en-US')}`;
 
 // Finalized 2026-11-29 operations catalog (8 paid small-group experiences, max 4 guests per session)
 const data = [
@@ -216,15 +219,8 @@ const data = [
       'ソウルの街のパン屋で焼きたての定番パンを選び、ホストと好みを語り合います。',
     ],
     area: ['망원 · 연남', '望遠・延南'],
-    price: 22000,
-    cost: '₩22,000',
-    included: ['정해진 빵 1개', '指定のパン1個'],
-    duration: ['60분', '60分'],
-    time: '60분',
-    times: ['11:30', '15:00'],
     slotSeats: { '11:30': 2, '15:00': 4 },
     seatsLeft: 2,
-    capacity: 4,
     language: '한국어 + 日本語',
     tags: ['정해진 빵 1개 포함', '최대 4명 소규모'],
     jptags: ['指定のパン1個込み', '最大4名の少人数'],
@@ -252,15 +248,8 @@ const data = [
       '温かい出汁のカルグクス1杯を、路地の老舗食堂で一緒に味わいます。',
     ],
     area: ['종로 · 을지로', '鍾路・乙支路'],
-    price: 24000,
-    cost: '₩24,000',
-    included: ['칼국수 1그릇', 'カルグクス1杯'],
-    duration: ['60분', '60分'],
-    time: '60분',
-    times: ['11:30', '13:00', '17:30'],
     slotSeats: { '11:30': 3, '13:00': 2, '17:30': 4 },
     seatsLeft: 3,
-    capacity: 4,
     language: '한국어 + 日本語',
     tags: ['칼국수 1그릇 포함', '골목 노포'],
     jptags: ['カルグクス1杯込み', '路地の老舗'],
@@ -288,15 +277,8 @@ const data = [
       '韓国人のいつもの定食を、注文方法からおかずの話まで一緒に体験します。',
     ],
     area: ['망원 · 합정', '望遠・合井'],
-    price: 25000,
-    cost: '₩25,000',
-    included: ['백반 1인 식사', '定食1人前'],
-    duration: ['60분', '60分'],
-    time: '60분',
-    times: ['12:00', '13:30', '18:00'],
     slotSeats: { '12:00': 2, '13:30': 4, '18:00': 3 },
     seatsLeft: 2,
-    capacity: 4,
     language: '한국어 + 日本語',
     tags: ['백반 1인 식사 포함', '동네 식당'],
     jptags: ['定食1人前込み', '街の食堂'],
@@ -324,15 +306,8 @@ const data = [
       'ホストと同じチームでゲームを楽しみ、席からラーメンを注文する韓国PCバン体験。',
     ],
     area: ['홍대 · 연남', '弘大・延南'],
-    price: 29000,
-    cost: '₩29,000',
-    included: ['PC 90분, 라면 1개', 'PC 90分・ラーメン1杯'],
-    duration: ['90분', '90分'],
-    time: '90분',
-    times: ['11:30', '13:30', '15:30', '18:30'],
     slotSeats: { '11:30': 3, '13:30': 2, '15:30': 4, '18:30': 2 },
     seatsLeft: 2,
-    capacity: 4,
     language: '한국어 + 日本語',
     tags: ['PC 90분 + 라면 1개', '팀 게임'],
     jptags: ['PC 90分＋ラーメン1杯', 'チーム戦'],
@@ -360,15 +335,8 @@ const data = [
       '活気あふれる在来市場の路地を歩きながら、人気のローカルおやつ2種を味わいます。',
     ],
     area: ['망원시장', '望遠市場'],
-    price: 32000,
-    cost: '₩32,000',
-    included: ['정해진 간식 2종', '指定のおやつ2種'],
-    duration: ['90분', '90分'],
-    time: '90분',
-    times: ['11:30', '14:30', '17:30'],
     slotSeats: { '11:30': 3, '14:30': 2, '17:30': 4 },
     seatsLeft: 3,
-    capacity: 4,
     language: '한국어 + 日本語',
     tags: ['정해진 간식 2종 포함', '전통시장 산책'],
     jptags: ['指定のおやつ2種込み', '市場散策'],
@@ -396,15 +364,8 @@ const data = [
       '東大門の工房でパーツを選び、自分だけのソウル記念キーリングを作ります。',
     ],
     area: ['동대문', '東大門'],
-    price: 29000,
-    cost: '₩29,000',
-    included: ['키링 1개 기본 재료', 'キーリング1個の基本材料'],
-    duration: ['90분', '90分'],
-    time: '90분',
-    times: ['13:00', '16:00'],
     slotSeats: { '13:00': 2, '16:00': 4 },
     seatsLeft: 2,
-    capacity: 4,
     language: '한국어 + 日本語',
     tags: ['키링 1개 기본 재료', '파츠 선택'],
     jptags: ['基本材料1個分込み', 'パーツ選び'],
@@ -432,15 +393,8 @@ const data = [
       '好きな色のビーズを編んで、旅の思い出を込めたブレスレットを作ります。',
     ],
     area: ['동대문', '東大門'],
-    price: 32000,
-    cost: '₩32,000',
-    included: ['팔찌 1개 기본 재료', 'ブレスレット1個の基本材料'],
-    duration: ['90분', '90分'],
-    time: '90분',
-    times: ['13:30', '16:30'],
     slotSeats: { '13:30': 3, '16:30': 4 },
     seatsLeft: 3,
-    capacity: 4,
     language: '한국어 + 日本語',
     tags: ['팔찌 1개 기본 재료', '소규모 공방'],
     jptags: ['基本材料1個分込み', '少人数工房'],
@@ -468,15 +422,8 @@ const data = [
       '聖水の工房で土をこね、世界に一つだけの陶芸カップをじっくり作ります。',
     ],
     area: ['성수', '聖水'],
-    price: 49000,
-    cost: '₩49,000',
-    included: ['컵 1개 재료와 소성', 'カップ1個の材料と焼成'],
-    duration: ['120분', '120分'],
-    time: '120분',
-    times: ['14:00', '17:30'],
     slotSeats: { '14:00': 1, '17:30': 4 },
     seatsLeft: 1,
-    capacity: 4,
     language: '한국어 + 日本語',
     tags: ['재료 + 소성 포함', '120분 공방'],
     jptags: ['材料・焼成込み', '120分工房'],
@@ -493,7 +440,18 @@ const data = [
       '日本への国際配送など配送費や追加作品の制作費は別途ご案内します。',
     ],
   },
-];
+].map(experience => {
+  const { price, included, duration, starts, shipping } = demoExperiences[experience.id];
+  return {
+    ...experience,
+    price,
+    included,
+    duration: [`${duration}분`, `${duration}分`],
+    times: starts,
+    capacity: demoSessionCapacity,
+    shipping,
+  };
+});
 
 const validExperienceIds = new Set(data.map(x => x.id));
 if (!validExperienceIds.has(state.selected)) state.selected = 'pc';
@@ -518,7 +476,8 @@ const areaOf = x => (Array.isArray(x.area) ? x.area[state.lang === 'ja' ? 1 : 0]
 const includedOf = x => x.included[state.lang === 'ja' ? 1 : 0];
 const durationOf = x => x.duration[state.lang === 'ja' ? 1 : 0];
 const tagsOf = x => (state.lang === 'ja' ? x.jptags : x.tags);
-const seatBadgeText = (seats, cap = 4) => t(`잔여 ${seats}/${cap}자리`, `残り${seats}席`);
+const seatBadgeText = (seats, cap = demoSessionCapacity) =>
+  boardPreview ? t(`최대 ${cap}명`, `最大${cap}名`) : t(`잔여 ${seats}/${cap}자리`, `残り${seats}席`);
 const hobbyAxisById = id => hobbyAxes.find(h => h.id === id) || null;
 const hobbyLabel = axis => axis.label[state.lang === 'ja' ? 1 : 0];
 const hobbyHint = axis => axis.hint[state.lang === 'ja' ? 1 : 0];
@@ -700,7 +659,7 @@ function detail() {
         ${x.times
           .map(tm => {
             const left = x.slotSeats[tm] ?? x.seatsLeft;
-            return `<span class="slot-preview-chip"><strong>${tm}</strong><span>${seatBadgeText(left, x.capacity)}</span></span>`;
+            return `<span class="slot-preview-chip"><strong>${tm}</strong>${boardPreview ? '' : `<span>${seatBadgeText(left, x.capacity)}</span>`}</span>`;
           })
           .join('')}
       </div>
@@ -712,7 +671,7 @@ function detail() {
     <h3>${t('이렇게 진행돼요', '体験の流れ')}</h3>
     <ol class="bullets">${(state.lang === 'ja' ? x.jpguide : x.guide).slice(0, 3).map(s => `<li>${s}</li>`).join('')}</ol>
     <button class="inline-link" data-go="guide">${t('문화·이용 가이드 자세히 보기', '文化・利用ガイドを詳しく見る')}</button>
-    <div class="notice">${t('참가비에 한국인 진행자 동행과 기본 항목이 포함됩니다. 추가 주문·추가 재료·도자기 배송비는 별도 안내됩니다.', '参加費には韓国人ホストの同行と基本項目が含まれます。追加注文・追加材料・配送費は別途ご案内します。')}</div>
+    <div class="notice">${esc(demoExtraTerms(x, state.lang))}</div>
     <div class="actions"><button class="primary" data-action="join">${t(`${formatWon(x.price)} · 이 체험 예약하기`, `${formatWon(x.price)} · この体験を予約する`)}</button></div>
   </section>`;
 }
@@ -922,8 +881,7 @@ let applicationRows = null,
 let bookingDraft,
   bookingSending = false,
   cancellingBooking = null;
-let paymentBookingId,
-  paymentComplete = false;
+let paymentDraft;
 
 function resetApplicationList() {
   applicationRevision++;
@@ -1493,7 +1451,8 @@ function setBookingDraft(experienceId, restored = {}) {
       ? restored.month
       : current;
   const date = typeof restored?.date === 'string' && monthOf(restored.date) === month ? restored.date : '';
-  const people = Math.min(4, Math.max(1, Number(restored?.people) || 1));
+  const count = restored?.people;
+  const people = Number.isInteger(count) && count >= 1 && count <= demoSessionCapacity ? count : 1;
   bookingDraft = {
     experienceId,
     month,
@@ -1550,7 +1509,7 @@ function experienceApply() {
   } else if (!bookingDraft.slots && !bookingDraft.error && !bookingDraft.loading) {
     void readBookingSlots(bookingDraft);
   }
-  const accountStep = !state.authenticated ? 'login' : !state.profile ? 'profile' : 'book';
+  const accountStep = boardPreview ? 'checkout' : !state.authenticated ? 'login' : !state.profile ? 'profile' : 'book';
   return `<section class="screen narrow booking-screen">
     ${backButton()}
     <h1>${t('예약 가능한 일정', '予約できる日程')}</h1>
@@ -1576,7 +1535,7 @@ async function submitBooking() {
     toast(t('계정 정보를 확인하는 중이에요. 잠시 후 다시 시도해 주세요.', 'アカウント情報を確認しています。しばらくしてから再試行してください。'));
     return;
   }
-  if (!state.authenticated || (live && !liveUserId) || !state.profile) {
+  if (!boardPreview && (!state.authenticated || (live && !liveUserId) || !state.profile)) {
     state.afterLogin = 'experienceApply';
     go(state.authenticated ? 'profile' : 'login');
     return;
@@ -1585,27 +1544,29 @@ async function submitBooking() {
   const experience = data.find(x => x.id === draft.experienceId) || item();
 
   if (!live) {
-    state.applications ??= [];
-    if (state.applications.some(row => row.slotId === slot.id && ['pending', 'confirmed'].includes(row.status))) {
+    if (state.applications?.some(row => row.slotId === slot.id && ['pending', 'confirmed'].includes(row.status))) {
       toast(t('이미 같은 일정에 신청했어요.', '同じ日程に申し込み済みです。'));
       return;
     }
-    const record = {
-      id: `demo-booking-${state.applications.length + 1}`,
+    const selection = {
       experienceId: draft.experienceId,
       date: slotDay(slot),
-      time: slot.starts_at.slice(11, 19),
+      time: `${slotTime(slot.starts_at)}:00`,
+      endTime: slotTime(slot.ends_at),
       people: draft.people,
       unitPrice: experience.price,
       totalPrice: experience.price * draft.people,
-      status: 'pending',
       slotId: slot.id,
       place: slot.meeting_place,
       placeJa: slot.meeting_place_ja,
     };
-    state.applications.unshift(record);
-    state.lastApplication = record;
-    go('applicationDone');
+    if (boardPreview) {
+      paymentDraft = selection;
+      go('paymentDemo');
+    } else {
+      recordDemoBooking(selection, 'pending');
+      go('applicationDone');
+    }
     return;
   }
 
@@ -1620,7 +1581,7 @@ async function submitBooking() {
     state.lastApplication = {
       experienceId: draft.experienceId,
       date: slotDay(slot),
-      time: slot.starts_at.slice(11, 19),
+      time: `${slotTime(slot.starts_at)}:00`,
       people: draft.people,
       unitPrice: experience.price,
       totalPrice: experience.price * draft.people,
@@ -1664,7 +1625,7 @@ function applicationDone() {
             <div class="plan-row"><span>${t('예약 일정', '予約日時')}</span><strong>${esc(formatBookingDay(last.date, state.lang))} · ${esc(last.time.slice(0, 5))}</strong></div>
             <div class="plan-row"><span>${t('인원', '人数')}</span><strong>${esc(last.people)}${t('명', '名')}</strong></div>
             <div class="plan-row"><span>${t('포함 항목', '含まれるもの')}</span><strong>${includedOf(experience)}</strong></div>
-            <div class="plan-row apply-total-row"><span>${t('총 예상 결제액', '合計お支払い予定額')}</span><strong class="apply-total-price">${formatWon(total)}</strong></div>
+            <div class="plan-row apply-total-row"><span>${t('참가비 합계', '参加費合計')}</span><strong class="apply-total-price">${formatWon(total)}</strong></div>
           </div>`
         : ''
     }
@@ -1679,16 +1640,31 @@ function bookingRow(id) {
   return (live ? applicationRows : state.applications)?.find(row => row.id === id);
 }
 
-function currentPaymentBooking() {
-  if (!boardPreview || !paymentBookingId) return null;
-  const row = bookingRow(paymentBookingId);
-  return row?.slotId && row.status === 'confirmed' ? row : null;
+function recordDemoBooking(selection, status) {
+  const rows = state.applications ??= [];
+  const booking = { ...selection, id: `demo-booking-${rows.length + 1}`, status };
+  rows.unshift(booking);
+  state.lastApplication = booking;
+  return booking;
 }
 
 function paymentDemo() {
-  const booking = currentPaymentBooking();
-  const experience = data.find(exp => exp.id === booking.experienceId);
-  return paymentPreview(booking, experience, state.lang, paymentComplete);
+  const experience = data.find(exp => exp.id === paymentDraft.experienceId);
+  return paymentPreview(paymentDraft, experience, state.lang);
+}
+
+function completeDemoPayment() {
+  if (!boardPreview || route !== 'paymentDemo' || !paymentDraft || paymentDraft.status === 'confirmed') return;
+  const { experienceId, date, slotId, people } = paymentDraft;
+  const slot = demoSlots(experienceId, monthOf(date), state.applications).find(slot => slot.id === slotId);
+  if (!slot || slot.remaining < people) {
+    paymentDraft = null;
+    back();
+    toast(t('이 시간은 마감됐어요. 다른 시간을 선택해 주세요.', 'この時間は受付を終了しました。別の時間を選んでください。'));
+    return;
+  }
+  paymentDraft = recordDemoBooking(paymentDraft, 'confirmed');
+  render();
 }
 
 async function cancelBooking(row) {
@@ -1696,6 +1672,7 @@ async function cancelBooking(row) {
   if (!window.confirm(t('이 예약을 취소할까요?', 'この予約をキャンセルしますか？'))) return;
   if (!live) {
     row.status = 'cancelled';
+    if (paymentDraft === row) paymentDraft = null;
     render();
     return;
   }
@@ -1758,23 +1735,8 @@ function bookingAction(button, pointerClick) {
       setBookingDraft(state.selected);
       go('experienceApply');
       break;
-    case 'approveDemo': {
-      if (!boardPreview || row?.status !== 'pending') return;
-      const slot = demoSlots(row.experienceId, monthOf(row.date), state.applications).find(s => s.id === row.slotId);
-      row.status = slot?.remaining >= row.people ? 'confirmed' : 'declined';
-      render();
-      break;
-    }
-    case 'openPayment':
-      if (!boardPreview || !row?.slotId || row.status !== 'confirmed') return;
-      paymentBookingId = row.id;
-      paymentComplete = false;
-      go('paymentDemo');
-      break;
     case 'pay':
-      if (!currentPaymentBooking() || route !== 'paymentDemo') return;
-      paymentComplete = true;
-      render();
+      completeDemoPayment();
       break;
   }
 }
@@ -1799,8 +1761,6 @@ function applicationTicket(row) {
   if (row.slotId && ['declined', 'cancelled'].includes(row.status)) {
     actions.push(action('pickAnother', t('다른 일정 보기', '別の日程を見る')));
   }
-  if (boardPreview && row.slotId && row.status === 'pending') actions.push(action('approveDemo', t('승인 시연', '承認を試す')));
-  if (boardPreview && row.slotId && row.status === 'confirmed') actions.push(action('openPayment', t('결제 데모 보기', '決済デモを見る')));
   return `<article class="booking-ticket">
     <div class="booking-ticket-head">
       <span class="booking-status ${Object.hasOwn(labels, row.status) ? row.status : ''}">${esc(status)}</span>
@@ -1810,6 +1770,7 @@ function applicationTicket(row) {
     <p>${esc(formatBookingDay(row.date, state.lang))} · ${esc(row.time.slice(0, 5))} · ${esc(row.people)}${t('명', '名')}</p>
     ${experience ? `<p style="margin-top:4px">${t('포함', '含む')}: ${includedOf(experience)} · ${esc(experience.language)}</p>` : ''}
     ${row.status === 'confirmed' && place ? `<p style="margin-top:4px">${t('만남 장소', '集合場所')}: ${esc(place)}</p>` : ''}
+    ${boardPreview && row.status === 'confirmed' ? `<p>${t('모의 결제 완료', '模擬決済完了')}</p>` : ''}
     ${row.slotId ? '' : `<p style="margin-top:4px">${t('희망 일정 신청', '希望日程での申請')}</p>`}
     ${actions.length ? `<div class="booking-ticket-actions">${actions.join('')}</div>` : ''}
   </article>`;
@@ -1856,7 +1817,7 @@ const views = {
 let renderedRoute;
 function render() {
   if (!Object.hasOwn(views, route)) route = 'discover';
-  if (route === 'paymentDemo' && !currentPaymentBooking()) replaceRoute('applications');
+  if (route === 'paymentDemo' && (!boardPreview || !paymentDraft)) replaceRoute(boardPreview ? 'experienceApply' : 'applications');
   if (renderedRoute === 'applications' && route !== 'applications') resetApplicationList();
   const keepCalendarPosition = renderedRoute === route && route === 'experienceApply';
   const focused = keepCalendarPosition ? document.activeElement?.id : null;
@@ -1880,6 +1841,7 @@ function render() {
   if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   if (scrollTop) $('.shell').scrollTop = scrollTop;
   $('#app').classList.toggle('in-conversation', route === 'chat' && (selectedChat !== 'current' || canChat()));
+  $('#app').classList.toggle('in-checkout', route === 'paymentDemo');
   $('#app').classList.toggle('has-onboarding', showOnboarding);
 
   if (route === 'chat') {
@@ -1897,7 +1859,9 @@ function render() {
 
 document.addEventListener('change', event => {
   if (event.target.id !== 'booking-people' || route !== 'experienceApply') return;
-  bookingDraft.people = Math.min(4, Math.max(1, Number(event.target.value) || 1));
+  const people = Number(event.target.value);
+  if (!Number.isInteger(people) || people < 1 || people > demoSessionCapacity) return;
+  bookingDraft.people = people;
   keepAvailableSelection(bookingDraft);
   render();
 });
