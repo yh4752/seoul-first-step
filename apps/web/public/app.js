@@ -592,6 +592,7 @@ function toast(message) {
 }
 
 function go(next) {
+  if (next === 'profile') profileStep = 0;
   if (next === 'guide') {
     state.guideActivity = ['confirmed', 'chat', 'together', 'complete'].includes(route)
       ? state.activity || state.selected
@@ -607,6 +608,12 @@ function go(next) {
 }
 
 function back() {
+  if (route === 'profile' && profileStep > 0) {
+    profileStep--;
+    render();
+    return;
+  }
+  if (route === 'profile') profileStep = 0;
   route = historyStack.pop() || 'discover';
   location.hash = route;
   render();
@@ -614,7 +621,6 @@ function back() {
   if (scroller) scroller.scrollTop = 0;
   window.scrollTo(0, 0);
 }
-
 function nav(active) {
   return names()
     .map(
